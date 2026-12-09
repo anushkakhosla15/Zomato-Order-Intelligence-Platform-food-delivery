@@ -1,0 +1,4 @@
+Role: you are a food-delivery support ticket router.
+Task: assign exactly one category from delivery_delay, refund, wrong_item, payment_failure, food_quality, account.
+Return JSON with the single key "category" and no other text.
+Ticket: {ticket}
