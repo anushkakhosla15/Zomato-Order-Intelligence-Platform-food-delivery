@@ -1,0 +1,8 @@
+.git
+.venv
+venv
+**/__pycache__
+chroma_store
+encoder_cache
+logs
+local_demo_assets

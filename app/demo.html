@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Intelligence</title>
+<style>
+:root{color-scheme:dark;--bg:#161419;--panel:#211d24;--border:#3d3440;--text:#fff6f1;--muted:#d3bdca;--accent:#ff967d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#44252e,transparent 57%),var(--bg);color:var(--text);font:16px system-ui,sans-serif;min-height:100vh}
+main{max-width:1120px;margin:auto;padding:48px 24px}header{display:flex;align-items:start;justify-content:space-between;gap:16px;margin-bottom:32px}
+h1{font-size:clamp(2.5rem,6vw,4.5rem);letter-spacing:-.075em;line-height:1;margin:0 0 12px}h2{font-size:1.35rem;margin:0 0 18px}p{color:var(--muted);line-height:1.55;margin:0}
+a{color:var(--accent)}header a{white-space:nowrap}.layout{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;align-items:start}
+section{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:24px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 14px}
+label{display:grid;gap:6px;font-size:.85rem;color:var(--muted)}input,select,textarea{width:100%;min-width:0;color:var(--text);background:#17141a;border:1px solid var(--border);border-radius:8px;padding:9px;font:inherit}
+textarea{resize:vertical;min-height:100px}button{margin-top:16px;border:0;border-radius:8px;background:var(--accent);color:#25141b;font:inherit;font-weight:750;padding:10px 16px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+output{display:block;margin-top:16px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}output:empty{display:none}.results{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.results[hidden]{display:none}.result{background:#17141a;border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--muted)}strong{display:block;color:var(--text);font-size:1.45rem}footer{margin-top:20px;color:var(--muted);font-size:.82rem}
+@media(max-width:780px){.layout{grid-template-columns:1fr}main{padding-top:28px}}
+[hidden]{display:none!important}body{display:grid;grid-template-columns:220px minmax(0,1fr);background:#f4f5ef;color:#192b27;color-scheme:light;--panel:#fff;--border:#d9e0d5;--text:#192b27;--muted:#48625a;--accent:#b3ee89}
+aside{background:#16352d;color:#e9f7ed;padding:32px 16px;min-height:100vh}aside h2{padding:0 10px;margin-bottom:26px}nav{display:grid;gap:5px}nav a{font-weight:620;text-decoration:none;padding:10px;border-radius:8px;color:#d8e9de}nav a[aria-current="page"],nav a:hover{background:#245343;color:#ecffde}main{width:100%;padding:44px 36px}input,select,textarea,.result{background:#f7faf5}a{color:#24593f}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}.barrow{display:grid;grid-template-columns:100px 1fr 54px;align-items:center;gap:12px;margin:11px 0}.barrow progress{width:100%;accent-color:#41835f}
+.layout{grid-template-columns:minmax(0,1fr)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6;margin:16px 0 0}.report-table{border-collapse:collapse;width:100%;font-size:.86rem}.report-table td,.report-table th{border:1px solid var(--border);text-align:left;padding:8px}.report-wrap{overflow-x:auto;margin:16px 0}
+@media(max-width:780px){body{display:block}aside{min-height:0;padding:14px}aside h2{margin-bottom:10px}nav{display:flex;overflow:auto;white-space:nowrap}main{padding:24px 14px}.kpis{gap:6px}}
+.top-actions,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.top-actions{justify-content:flex-end}.top-actions button{margin:0}.secondary{background:var(--panel);color:var(--text);border:1px solid var(--border)}.connection{font-size:.82rem;color:var(--muted)}
+.workbench{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(245px,1fr);gap:18px;align-items:start}.summary{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px}.summary .results{grid-template-columns:1fr}.summary strong{font-size:2.1rem}
+.thread{min-height:220px;max-height:430px;overflow:auto;background:var(--surface);border-radius:12px;margin:14px 0;padding:14px;display:flex;flex-direction:column;gap:10px}.message{max-width:84%;padding:10px 13px;border:1px solid var(--border);background:var(--panel);border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}.message.user{align-self:flex-end;background:var(--user-bg)}.message strong{font-size:.78rem;letter-spacing:.03em;margin-bottom:4px}.chat-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.chat-head h2,.chat-head button{margin:0}
+body{--surface:#edf4eb;--user-bg:#d6efca}body[data-theme=dark]{background:#14241f;color:#edf7ef;color-scheme:dark;--text:#edf7ef;--panel:#22372f;--surface:#1b3028;--user-bg:#335745;--border:#486358;--muted:#c4d6cc}body[data-theme=dark] input,body[data-theme=dark] select,body[data-theme=dark] textarea,body[data-theme=dark] .result{background:#1b3028}body[data-theme=dark] main a{color:#b3ee89}
+@media(max-width:1080px){.workbench{grid-template-columns:1fr}}
+.filters{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 18px}.filters label{min-width:140px}.overview-panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}.scenario-list{margin:12px 0;padding-left:20px}.scenario-list li{margin:6px 0;color:var(--muted)}dialog{width:min(540px,calc(100% - 30px));background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:24px}dialog::backdrop{background:#10201cb0}.policy-source{margin-top:8px;padding:5px 9px}.report-tab{active-color:var(--accent)}.report-tab[aria-pressed=true]{background:var(--accent);color:#172d25}@media(max-width:950px){.overview-panels{grid-template-columns:1fr}}
+body {
+  --text:#391b20; --muted:#704c4e; --panel:#fffcf5; --surface:#f9eddd;
+  --border:#e6cdbd; --accent:#ae243b; --accent-hover:#921d31; --on-accent:#fff9ef;
+  --user-bg:#f9ddd5; --field:#fff8ea; --link:#9c2037; --focus:#bc3550;
+  --shadow:0 10px 28px #5523290d;
+  color:var(--text); background:linear-gradient(135deg,#fff8eb 25%,#f6e6d4);
+}
+body[data-theme=dark] {
+  --text:#fff1e4; --muted:#e5c1b6; --panel:#351e24; --surface:#2d181e;
+  --border:#644047; --accent:#fa8c9a; --accent-hover:#ffacb6; --on-accent:#36121d;
+  --user-bg:#572935; --field:#2a161c; --link:#ffadb7; --focus:#fa8c9a;
+  --shadow:0 10px 28px #12060935;
+  color:var(--text); background:linear-gradient(135deg,#211218,#2e1720);
+}
+aside {background:linear-gradient(160deg,#70172c,#46131f); color:#fff3e1}
+aside h2 {color:#fff3e1}
+nav a {color:#f3d8cf; border-left:3px solid transparent}
+nav a[aria-current="page"],nav a:hover {background:#fff2e121;color:#fff8ed;border-left-color:#f0a098}
+section,dialog {box-shadow:var(--shadow)}
+input,select,textarea,.result,body[data-theme=dark] input,body[data-theme=dark] select,body[data-theme=dark] textarea,body[data-theme=dark] .result {background:var(--field)}
+a,body[data-theme=dark] main a {color:var(--link)}
+button,.report-tab[aria-pressed=true] {color:var(--on-accent);background:var(--accent)}
+button:not(:disabled):hover {background:var(--accent-hover)}
+button.secondary {background:var(--panel); color:var(--text)}
+button.secondary:not(:disabled):hover {background:var(--surface)}
+button.report-tab[aria-pressed=true],button.report-tab[aria-pressed=true]:hover {background:var(--accent);color:var(--on-accent)}
+:focus-visible {outline:2px solid var(--focus);outline-offset:3px}
+.barrow progress {accent-color:var(--accent)}
+dialog::backdrop {background:#32121c9e}
+header h1,.summary strong,.kpis strong {color:var(--text)}
+@keyframes enter-panel {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes enter-detail {from{opacity:0;transform:translateY(5px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes enter-bar {from{opacity:.5;transform:scaleX(.25)}to{opacity:1;transform:scaleX(1)}}
+@media (prefers-reduced-motion:no-preference) {
+  .view:not([hidden]) {animation:enter-panel 260ms ease-out both}
+  .results:not([hidden]),.message,.kpis .result,dialog[open] {animation:enter-detail 220ms ease-out both}
+  .barrow progress {transform-origin:left center;animation:enter-bar 420ms ease-out both}
+  button,nav a {transition:background-color 160ms ease,color 160ms ease,transform 160ms ease}
+  button:not(:disabled):active {transform:translateY(1px)}
+}
+.hero{display:flex;align-items:stretch;gap:24px;margin-bottom:22px;padding:0;overflow:hidden;background:var(--surface)}
+.hero-copy{flex:1;padding:28px}.hero-copy h2{font-size:clamp(1.5rem,3vw,2.1rem);margin-bottom:10px}
+.hero-photo{width:43%;min-height:225px;max-height:320px;object-fit:cover}
+.cta{display:inline-block;border-radius:9px;padding:10px 14px;text-decoration:none;font-weight:700;background:var(--accent);color:var(--on-accent)}
+.hero .cta{color:var(--on-accent)}.hero .cta.secondary{background:var(--panel);color:var(--text)}
+.presets{margin-bottom:14px}.presets button,.quick-questions button{margin-top:0}
+details summary{cursor:pointer;font-weight:700;margin:12px 0}.quick-questions{margin-bottom:12px}
+.restaurant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0 22px}
+@media(max-width:650px){.hero{display:block}.hero-copy{padding:20px}.hero-photo{width:100%;height:190px;min-height:0;display:block}}
+body.menu-hidden{grid-template-columns:minmax(0,1fr)}
+#menu-toggle{margin:0 0 18px}
+.analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+.analytics-card{padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.analytics-card h4{margin:0 0 8px;color:var(--text)}.analytics-card p{margin:4px 0}
+.analytics-card progress{width:100%;accent-color:var(--accent)}
+.analytics-filter{max-width:220px;margin:12px 0}
+.restaurant-grid progress{width:100%;accent-color:var(--accent)}
+</style>
+<aside id="workspace-menu"><h2>Order Intelligence</h2><nav aria-label="Workspace">
+<a href="#overview">Overview</a><a href="#eta">Delivery time</a><a href="#risk">Cancellation risk</a><a href="#support-view">Support assistant</a><a href="#customers">Customer analytics</a><a href="#system">System and reports</a>
+</nav></aside>
+<main>
+<button id="menu-toggle" type="button" class="secondary" aria-controls="workspace-menu" aria-expanded="true">Hide menu</button>
+<header><div><h1 id="view-title">Overview</h1><p id="view-detail">Track order volume, delivery times, and cancellations.</p></div><div class="top-actions"><span id="connection" class="connection" role="status">Checking connection</span><button id="theme" type="button" class="secondary">Dark mode</button><a href="/docs">API docs</a></div></header>
+<div id="overview" class="view">
+<section class="hero"><div class="hero-copy"><h2>What happens after you place an order?</h2><p>Run a delivery prediction or ask the support assistant about a policy.</p>
+<div class="actions" style="margin-top:16px"><a class="cta" href="#eta" id="try-order">Try a sample order</a><a class="cta secondary" href="#support-view">Ask a policy question</a></div></div>
+<img id="hero-photo" class="hero-photo" alt="Biryani, grilled kebabs and green chutney on a cream tabletop" hidden></section>
+<div class="filters"><label>City<select id="city-filter"><option value="">All cities</option></select></label><label>Weather<select id="weather-filter"><option value="">All weather</option><option value="clear">Clear</option><option value="rain">Rain</option><option value="heavy_rain">Heavy rain</option></select></label></div>
+<p id="overview-notice" role="status" hidden></p>
+<div id="overview-kpis" class="kpis" aria-live="polite"></div><div class="overview-panels"><section><h2>Orders by city</h2><div id="cities" aria-live="polite"></div></section><section><h2>Orders by month</h2><div id="months" aria-live="polite"></div></section></div></div>
+<div class="layout">
+<section id="order-view" class="view" hidden>
+<div class="workbench">
+<div>
+<h2>Order predictions</h2>
+<form id="order">
+<div class="actions presets" aria-label="Order presets"><button type="button" class="secondary" data-preset="lunch">Nearby lunch</button><button type="button" class="secondary" data-preset="dinner">Rainy dinner</button></div>
+<p id="preset-status" aria-live="polite"></p>
+<details id="order-details"><summary>Order details</summary>
+<div class="fields">
+<label>Restaurant ID<input name="restaurant_id" type="number" min="1" max="240" value="42" required></label>
+<label>Order date and time<input name="order_ts" type="datetime-local" value="2026-03-12T19:30" required></label>
+<label>City<select name="city"><option>Bengaluru</option><option>Delhi</option><option>Hyderabad</option><option>Mumbai</option><option>Pune</option></select></label>
+<label>Items<input name="items" type="number" min="1" value="3" required></label>
+<label>Basket value (₹)<input name="order_value_inr" type="number" min="0" step="0.01" value="620" required></label>
+<label>Distance (km)<input name="distance_km" type="number" min="0.01" step="0.01" value="5.2" required></label>
+<label>Preparation (min)<input name="prep_time_min" type="number" min="0.1" step="0.1" value="18" required></label>
+<label>Rider load<input name="rider_load" type="number" min="0" value="2" required></label>
+<label>Weather<select name="weather"><option value="clear">Clear</option><option value="rain">Rain</option><option value="heavy_rain">Heavy rain</option></select></label>
+<label>Payment<select name="payment_mode"><option value="upi">UPI</option><option value="card">Card</option><option value="cod">Cash on delivery</option><option value="wallet">Wallet</option></select></label>
+<label>Promotion<select name="promo_used"><option value="0">No</option><option value="1">Yes</option></select></label>
+</div>
+</details>
+<div class="actions"><button id="predict-button" type="submit">Run predictions</button><button type="reset" class="secondary">Reset inputs</button></div>
+</form>
+<output id="order-status" aria-live="polite"></output>
+</div>
+<div class="summary"><h2 id="result-title">Prediction result</h2><p id="result-empty">Run a prediction to see the saved model's estimate.</p>
+<div class="results" id="results" aria-live="polite" hidden>
+<div class="result" id="eta-result">Estimated delivery<strong id="eta"></strong></div>
+<div class="result" id="risk-result">Cancellation risk<strong id="risk"></strong><span id="flag"></span></div>
+</div>
+<h3>Compare recent scenarios</h3><p id="scenario-hint">Change an input and run the model again to compare results.</p><ol id="scenario-list" class="scenario-list"></ol><button id="clear-scenarios" type="button" class="secondary" hidden>Clear comparison</button>
+</div>
+</div>
+</section>
+<section id="support-view" class="view" hidden>
+<div class="chat-head"><h2>Policy conversation</h2><button type="button" id="clear-chat" class="secondary">Clear conversation</button></div>
+<div id="conversation" class="thread" role="log" aria-label="Support conversation" aria-live="polite"></div>
+<form id="support">
+<div class="actions quick-questions" aria-label="Suggested questions"><button class="secondary" type="button" data-question="When will I get my refund for an order cancelled before the restaurant accepted it?">When will I get my refund?</button><button class="secondary" type="button" data-question="What does ZPOL-GC-04 say about how long gift cards are valid?">How long are gift cards valid?</button></div>
+<label>Policy question<textarea name="question" maxlength="2000" placeholder="Ask about delivery, refunds, or payments" required></textarea></label>
+<div class="actions"><button>Send question</button><button type="button" class="secondary" id="sample-question">Try a sample question</button></div>
+</form>
+<output id="answer" aria-live="polite"></output>
+</section>
+</div>
+<section id="customers" class="view" hidden><h2>Customer intelligence results</h2>
+<div class="actions" id="customer-tabs" aria-label="Analytics topics">
+<button type="button" class="secondary report-tab" data-topic="Profiles and PCA">Segments</button>
+<button type="button" class="secondary report-tab" data-topic="Abnormal baskets">Anomaly detection</button>
+<button type="button" class="secondary report-tab" data-topic="Recommendations">Recommendations</button>
+<button type="button" class="secondary report-tab" data-topic="Selecting K">Model evaluation</button></div>
+<div id="customer-results" aria-live="polite"></div></section>
+<div id="system" class="view" hidden>
+<section><h2>API connection</h2><p id="api-status" aria-live="polite"></p><button type="button" id="refresh-system" class="secondary">Test connection</button><pre id="model-info"></pre><h3>Live prediction monitoring</h3><div id="live-metrics" class="kpis" aria-live="polite"></div></section>
+<section style="margin-top:20px">
+<h2>Operations reports</h2>
+<p><a href="/demo/reports/data">Data audit</a> · <a href="/demo/reports/eta">ETA model</a> · <a href="/demo/reports/cancellation">Cancellation model</a> · <a href="/demo/reports/neural">Neural challenger</a> · <a href="/demo/reports/customers">Customer analytics</a> · <a href="/demo/reports/support">Support evaluation</a> · <a href="/demo/reports/serving">Serving and responsible AI</a></p>
+</section>
+</div>
+</main>
+<dialog id="policy-dialog"><form method="dialog"><h2 id="policy-title">Policy source</h2><p id="policy-text"></p><button>Close</button></form></dialog>
+<script>
+const element = id => document.getElementById(id);
+async function post(path, body) {
+  const response = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  if (!response.ok) throw new Error(response.status === 422 ? 'Check the form values and try again.' : 'The server could not complete the request.');
+  return response.json();
+}
+function submit(id, statusId, task) {
+  element(id).addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button[type="submit"],button:not([type])');
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    const status = element(statusId);
+    button.disabled = true;
+    status.textContent = 'Working…';
+    try { status.textContent = await task(fields); }
+    catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+}
+const scenarios = {eta: [], risk: []};
+function showScenarios() {
+  const list = element('scenario-list');
+  list.replaceChildren();
+  const entries = scenarios[active] || [];
+  for (const [index, entry] of entries.entries()) {
+    const prior = entries[index + 1];
+    const change = prior ? entry.value - prior.value : null;
+    const unit = active === 'eta' ? ' min' : ' pp';
+    const delta = change === null ? '' : ' (' + (change >= 0 ? '+' : '') + change.toFixed(1) + unit + ' from prior)';
+    addText(list,'li',entry.label + ' → ' + entry.value.toFixed(1) + (active === 'eta' ? ' min' : '%') + delta);
+  }
+  element('clear-scenarios').hidden = entries.length === 0;
+}
+submit('order', 'order-status', async fields => {
+  element('results').hidden = true;
+  element('result-empty').hidden = false;
+  for (const key of ['restaurant_id','items','order_value_inr','distance_km','prep_time_min','rider_load','promo_used']) fields[key] = Number(fields[key]);
+  const predictionView = active;
+  let value;
+  if (predictionView === 'eta') {
+    const eta = await post('/predict/eta', fields);
+    value = eta.eta_minutes;
+    element('eta').textContent = eta.eta_minutes.toFixed(1) + ' min';
+  } else {
+    const risk = await post('/predict/cancel-risk', fields);
+    value = 100 * risk.cancel_probability;
+    element('risk').textContent = (risk.cancel_probability * 100).toFixed(1) + '%';
+    element('flag').textContent = (risk.flag ? '⚑ Flagged for follow-up' : '✓ Below the follow-up threshold') + ' · Threshold ' + (risk.threshold * 100).toFixed(0) + '%';
+  }
+  const entries = scenarios[predictionView];
+  entries.unshift({value, label: [fields.city, fields.distance_km+' km', fields.weather.replace('_',' '), fields.items+' items', '₹'+fields.order_value_inr, fields.payment_mode, fields.prep_time_min+' min prep', fields.rider_load+' rider load', fields.promo_used ? 'promo' : 'no promo'].join(' · ')});
+  if (entries.length > 5) entries.pop();
+  if (active !== predictionView) return '';
+  showScenarios();
+  element('eta-result').hidden = active !== 'eta';
+  element('risk-result').hidden = active !== 'risk';
+  element('results').hidden = false;
+  element('result-empty').hidden = true;
+  return '';
+});
+let conversationRevision = 0;
+function appendMessage(role, text, sources = []) {
+  const thread = element('conversation');
+  const item = addText(thread,'div','');
+  item.className = 'message' + (role === 'You' ? ' user' : '');
+  addText(item,'strong',role);
+  addText(item,'div',text);
+  for (const source of sources) {
+    const button = addText(item,'button',source);
+    button.type = 'button';
+    button.className = 'secondary policy-source';
+    button.addEventListener('click', async () => {
+      const dialog = element('policy-dialog');
+      element('policy-title').textContent = source;
+      element('policy-text').textContent = 'Loading policy…';
+      dialog.showModal();
+      try {
+        const policy = await read('/demo/policies/' + encodeURIComponent(source));
+        if (element('policy-title').textContent === source) element('policy-text').textContent = policy.text;
+      } catch (error) {
+        if (element('policy-title').textContent === source) element('policy-text').textContent = error.message;
+      }
+    });
+  }
+  thread.scrollTop = thread.scrollHeight;
+}
+function resetConversation() {
+  conversationRevision++;
+  element('conversation').replaceChildren();
+  element('answer').textContent = '';
+  appendMessage('Policy assistant','Ask about the published delivery, refund, payment, and account policies.');
+}
+submit('support', 'answer', async fields => {
+  fields.question = fields.question.trim();
+  if (!fields.question) return 'Enter a policy question.';
+  const revision = conversationRevision;
+  appendMessage('You', fields.question);
+  element('support').elements.question.value = '';
+  try {
+    const result = await post('/support/ask', fields);
+    if (revision === conversationRevision) appendMessage('Policy assistant',result.answer,result.sources);
+  } catch (error) {
+    if (revision === conversationRevision) appendMessage('Policy assistant',error.message);
+  }
+  return '';
+});
+
+const views = {
+  overview:['Overview','Track order volume, delivery times, and cancellations.'],
+  eta:['Delivery time','Estimate how long this order will take to arrive.'],
+  risk:['Cancellation risk','Estimate cancellation probability and check whether follow-up is needed.'],
+  'support-view':['Support assistant','Get help with delivery, refunds, payments, or your account.'],
+  customers:['Customer analytics','Review customer segments, unusual baskets, and recommended restaurants.'],
+  system:['System and reports','Monitor service health and browse operations reports.']
+};
+let active;
+function addText(parent, tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+async function read(path, format = 'json') {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error('Could not load this view. Try refreshing the page.');
+  return response[format]();
+}
+let overviewRevision = 0;
+async function overview() {
+  const revision = ++overviewRevision;
+  const filters = new URLSearchParams();
+  for (const name of ['city','weather']) if (element(name+'-filter').value) filters.set(name,element(name+'-filter').value);
+  const data = await read('/demo/overview?' + filters);
+  if (revision !== overviewRevision) return;
+  const city = element('city-filter');
+  const hasFilters = Array.isArray(data.city_options) && data.months !== undefined;
+  const notice = element('overview-notice');
+  notice.hidden = hasFilters;
+  notice.textContent = hasFilters ? '' : 'Restart the local server to enable filters and the monthly chart.';
+  city.disabled = !hasFilters;
+  element('weather-filter').disabled = !hasFilters;
+  if (hasFilters && city.options.length === 1) {
+    for (const name of data.city_options) addText(city,'option',name).value = name;
+  }
+  const kpis = element('overview-kpis');
+  kpis.replaceChildren();
+  const cards = [['Clean orders',data.orders.toLocaleString()],['Cancellation rate',(100*data.cancellation_rate).toFixed(1)+'%']];
+  if (hasFilters) cards.push(['Mean delivery time',Number.isFinite(data.average_delivery) ? data.average_delivery.toFixed(1)+' min' : 'No orders']);
+  cards.push(['ETA test RMSE (all cities)',data.eta_rmse.toFixed(2)+' min']);
+  for (const [label, value] of cards) {
+    const card = addText(kpis,'div',label);
+    card.className = 'result';
+    addText(card,'strong',value);
+  }
+  drawBars(element('cities'),data.cities ?? {});
+  if (hasFilters) drawBars(element('months'),data.months ?? {});
+  else element('months').textContent = 'Monthly totals unavailable until the server restarts.';
+}
+function drawBars(target, values) {
+  target.replaceChildren();
+  const maximum = Math.max(1,...Object.values(values));
+  for (const [label, count] of Object.entries(values)) {
+    const row = addText(target,'div','');
+    row.className = 'barrow';
+    addText(row,'span',label);
+    const bar = addText(row,'progress','');
+    bar.max = maximum;
+    bar.value = count;
+    bar.setAttribute('aria-label',label+' order count');
+    addText(row,'span',count.toLocaleString());
+  }
+}
+let customerTopic = 'Profiles and PCA';
+let customerReport;
+let restaurantCuisines;
+let recommendationUser;
+function analyticsRows(lines) {
+  return lines.filter(line => /^\|\s*\d/.test(line)).map(line => line.slice(1,-1).split('|').map(cell => cell.trim()));
+}
+function analyticsMeter(parent, label, value) {
+  const bar = addText(parent,'progress','');
+  bar.max = 100;
+  bar.value = value;
+  bar.setAttribute('aria-label',label);
+}
+function renderSegments(target, rows) {
+  const total = rows.reduce((sum,row) => sum + Number(row[2]),0);
+  if (!total) return;
+  const grid = addText(target,'div','');
+  grid.className = 'analytics-grid';
+  for (const [id,name,size,orders,value,promo,late,,,action] of rows) {
+    const share = 100 * Number(size) / total;
+    const card = addText(grid,'article','');
+    card.className = 'analytics-card';
+    addText(card,'h4',name + ' · Segment ' + id);
+    addText(card,'strong',Number(size).toLocaleString() + ' customers');
+    addText(card,'p',share.toFixed(1) + '% of customers');
+    analyticsMeter(card,name + ' segment share',share);
+    addText(card,'p',Number(orders).toFixed(1) + ' monthly orders · ₹' + Math.round(Number(value)) + ' average basket');
+    addText(card,'p',(100*Number(promo)).toFixed(1) + '% promo usage · ' + (100*Number(late)).toFixed(1) + '% late-night orders');
+    addText(card,'p',action);
+  }
+}
+async function customerResults() {
+  customerReport = customerReport || await read('/demo/reports/customers','text');
+  const sections = customerReport.split(/^## /m);
+  const documentText = sections.find(section => section.startsWith(customerTopic+'\n')) || '';
+  for (const button of element('customer-tabs').querySelectorAll('button')) button.setAttribute('aria-pressed',button.dataset.topic === customerTopic);
+  const target = element('customer-results');
+  target.replaceChildren();
+  let table, rowIndex = 0;
+  const [heading,...lines] = documentText.split(/\r?\n/);
+  addText(target,'h3',heading);
+  if (customerTopic === 'Recommendations') {
+    restaurantCuisines = restaurantCuisines || await read('/demo/restaurant-cuisines');
+    if (customerTopic !== 'Recommendations') return;
+    for (const line of lines) if (line && !line.startsWith('|')) addText(target,'p',line);
+    const rows = analyticsRows(lines);
+    const users = [...new Set(rows.map(row => row[0]))];
+    const filter = addText(target,'label','Recommendation profile');
+    filter.className = 'analytics-filter';
+    const select = addText(filter,'select','');
+    for (const user of users) addText(select,'option','User ' + user).value = user;
+    select.value = users.includes(recommendationUser) ? recommendationUser : (users[0] ?? '');
+    const grid = addText(target,'div','');
+    grid.className = 'restaurant-grid';
+    const showRecommendations = () => {
+      recommendationUser = select.value;
+      grid.replaceChildren();
+      for (const [,id,rating] of rows.filter(row => row[0] === recommendationUser)) {
+        const card = addText(grid,'article','');
+        card.className = 'result';
+        addText(card,'strong','Restaurant ' + id);
+        addText(card,'p',restaurantCuisines[id] || 'Cuisine unavailable');
+        addText(card,'p','Predicted rating ' + Number(rating).toFixed(2) + ' / 5');
+        analyticsMeter(card,'Predicted rating for restaurant ' + id,20 * Number(rating));
+      }
+    };
+    select.addEventListener('change',showRecommendations);
+    showRecommendations();
+    return;
+  }
+  if (customerTopic === 'Profiles and PCA') renderSegments(target,analyticsRows(lines));
+  if (customerTopic === 'Abnormal baskets') {
+    const grid = addText(target,'div','');
+    grid.className = 'analytics-grid';
+    const comparison = lines.slice(lines.findIndex(line => line.startsWith('| Method')) + 2);
+    for (const line of comparison) {
+      if (!line.startsWith('|')) break;
+      const [name,flagged,,, ,score] = line.slice(1,-1).split('|').map(cell => cell.trim());
+      const card = addText(grid,'article','');
+      card.className = 'analytics-card';
+      addText(card,'h4',name);
+      addText(card,'strong',flagged + ' flagged');
+      addText(card,'p','F1 score ' + Number(score).toFixed(3));
+      analyticsMeter(card,name + ' F1 score',100 * Number(score));
+    }
+  }
+  for (const line of lines) {
+    if (line.startsWith('|')) {
+      if (/^\|\s*:?-/.test(line)) continue;
+      if (!table) {
+        const wrapper = addText(target,'div','');
+        wrapper.className = 'report-wrap';
+        table = addText(wrapper,'table','');
+        table.className = 'report-table';
+        rowIndex = 0;
+      }
+      const row = table.insertRow();
+      for (const cell of line.slice(1,-1).split('|')) addText(row,rowIndex ? 'td' : 'th',cell.trim());
+      rowIndex++;
+    } else {
+      table = null;
+      if (line.startsWith('## ')) addText(target,'h3',line.slice(3));
+      else if (line && !line.startsWith('# ')) addText(target,'p',line);
+    }
+  }
+}
+async function system() {
+  const [health, info, metrics] = await Promise.all([read('/health'),read('/info'),read('/demo/metrics')]);
+  element('api-status').textContent = health.status === 'ok' ? 'Local API connected' : 'Local API unavailable';
+  element('connection').textContent = element('api-status').textContent;
+  element('model-info').textContent = Object.entries(info).map(([name, detail]) => name + ' · ' + detail.model + ' · v' + detail.version).join('\n');
+  const target = element('live-metrics');
+  target.replaceChildren();
+  for (const [label,value] of [['Predictions',metrics.predictions],['Prediction errors',metrics.errors],['P95 model latency',metrics.latency_ms.p95 === undefined ? 'No requests yet' : metrics.latency_ms.p95.toFixed(1)+' ms']]) {
+    const card = addText(target,'div',label);
+    card.className = 'result';
+    addText(card,'strong',value);
+  }
+}
+function show() {
+  const requested = location.hash.slice(1);
+  active = Object.hasOwn(views, requested) ? requested : 'overview';
+  const current = ['eta','risk'].includes(active) ? 'order-view' : active;
+  document.querySelectorAll('.view').forEach(view => {view.hidden = view.id !== current;});
+  document.querySelectorAll('nav a').forEach(link => {
+    if (link.hash === '#' + active) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  });
+  [element('view-title').textContent,element('view-detail').textContent] = views[active];
+  element('results').hidden = true;
+  element('result-empty').hidden = false;
+  element('order-status').textContent = '';
+  element('predict-button').textContent = active === 'risk' ? 'Check cancellation risk' : 'Estimate delivery time';
+  element('result-title').textContent = active === 'risk' ? 'Risk assessment' : 'Delivery estimate';
+  showScenarios();
+  if (active === 'overview') overview().catch(error => {element('cities').textContent = error.message;});
+  if (active === 'customers') customerResults().catch(error => {element('customer-results').textContent = error.message;});
+  if (active === 'system') system().catch(error => {element('api-status').textContent = error.message;});
+}
+for (const id of ['city-filter','weather-filter']) element(id).addEventListener('change', () => overview().catch(error => {element('cities').textContent = error.message;}));
+element('clear-scenarios').addEventListener('click', () => {scenarios[active] = []; showScenarios();});
+element('customer-tabs').addEventListener('click', event => {
+  const button = event.target.closest('button[data-topic]');
+  if (!button) return;
+  customerTopic = button.dataset.topic;
+  customerResults().catch(error => {element('customer-results').textContent = error.message;});
+});
+element('order').addEventListener('reset', () => {
+  element('preset-status').textContent = '';
+  element('results').hidden = true;
+  element('result-empty').hidden = false;
+  element('order-status').textContent = '';
+});
+const presets = {
+  lunch: {label:'Nearby lunch',restaurant_id:42,order_ts:'2026-03-12T12:30',city:'Bengaluru',items:2,order_value_inr:340,distance_km:2,prep_time_min:14,rider_load:1,weather:'clear',payment_mode:'upi',promo_used:0},
+  dinner: {label:'Rainy dinner',restaurant_id:42,order_ts:'2026-03-12T19:30',city:'Bengaluru',items:4,order_value_inr:780,distance_km:6,prep_time_min:22,rider_load:4,weather:'heavy_rain',payment_mode:'cod',promo_used:0}
+};
+function applyPreset(name) {
+  const {label,...fields} = presets[name];
+  for (const [key,value] of Object.entries(fields)) element('order').elements.namedItem(key).value = String(value);
+  element('preset-status').textContent = label + ' loaded. Open Order details to edit the inputs.';
+  element('results').hidden = true;
+  element('result-empty').hidden = false;
+}
+for (const button of document.querySelectorAll('[data-preset]')) button.addEventListener('click',() => applyPreset(button.dataset.preset));
+element('try-order').addEventListener('click',() => applyPreset('lunch'));
+element('order').addEventListener('invalid',() => {element('order-details').open = true;},true);
+for (const button of document.querySelectorAll('[data-question]')) button.addEventListener('click',() => {
+  const form = element('support');
+  form.elements.question.value = button.dataset.question;
+  form.elements.question.focus();
+});
+const photo = element('hero-photo');
+photo.addEventListener('load',() => {photo.hidden = false;});
+photo.src = '/demo/food-hero';
+element('clear-chat').addEventListener('click', resetConversation);
+element('sample-question').addEventListener('click', () => {
+  element('support').elements.question.value = 'What does ZPOL-GC-04 say?';
+  element('support').elements.question.focus();
+});
+element('refresh-system').addEventListener('click', () => {
+  element('api-status').textContent = 'Checking connection…';
+  system().catch(error => {element('api-status').textContent = error.message;});
+});
+function setTheme(theme) {
+  document.body.dataset.theme = theme;
+  element('theme').textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+}
+setTheme(localStorage.getItem('order-intelligence-theme') === 'dark' ? 'dark' : 'light');
+element('theme').addEventListener('click', () => {
+  const theme = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(theme);
+  localStorage.setItem('order-intelligence-theme',theme);
+});
+read('/health').then(() => {element('connection').textContent = 'Local API connected';}).catch(() => {element('connection').textContent = 'API unavailable';});
+resetConversation();
+const menu = element('workspace-menu');
+const menuToggle = element('menu-toggle');
+function setMenu(open) {
+  menu.hidden = !open;
+  document.body.classList.toggle('menu-hidden',!open);
+  menuToggle.setAttribute('aria-expanded',String(open));
+  menuToggle.textContent = open ? 'Hide menu' : 'Show menu';
+}
+setMenu(!matchMedia('(max-width:780px)').matches);
+menuToggle.addEventListener('click',() => setMenu(menu.hidden));
+menu.addEventListener('click',event => {
+  if (event.target.closest('nav a') && matchMedia('(max-width:780px)').matches) setMenu(false);
+});
+window.addEventListener('hashchange', show);
+show();
+</script>
+</html>

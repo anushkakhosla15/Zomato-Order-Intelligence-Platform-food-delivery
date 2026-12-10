@@ -5,4 +5,5 @@ venv/
 chroma_store/
 encoder_cache/
 logs/
+local_demo_assets/
 .pytest_cache/
