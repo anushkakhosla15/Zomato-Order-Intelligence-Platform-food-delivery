@@ -72,3 +72,23 @@ Local Uvicorn verification:
 $ python -m uvicorn app.main:app --host 127.0.0.1 --port 63014
 GET /health HTTP 200 {"status":"ok"}
 ```
+
+## GitHub-hosted Linux Docker verification
+
+The container build, API tests, and default container startup passed on 10 December 2026 in GitHub Actions run 48593178079 for commit `1628835b9e2827aa7fc5f4e8f12ae53446fb49bc`. This run used the image's default TF-IDF retrieval fallback. The intentional constant-feature test exited with status 1 and the valid release gates exited with status 0.
+
+```text
+Support settings: Dense TF-IDF, threshold 0.30
+data-quality: PASS
+model: PASS
+output: PASS
+data-quality: FAIL Constant features ['items']
+model: PASS
+output: PASS
+Browser dashboard and seven report routes passed.
+API: 6 routes, 422 case, 5-row offline agreement, and injection refusal passed
+API: saved cancellation threshold and decision flags passed
+Monitoring counters and latency percentiles for the final 200 requests: {'predictions': 210, 'errors': 1, 'last_100_flagged_share': 0.4, 'latency_ms': {'p50': 6.633996000005027, 'p95': 9.394335349986704, 'p99': 16.98690537002022}}
+{"status":"ok"}Default container served expected policy ZPOL-GC-04
+Support settings: Dense TF-IDF, threshold 0.30
+```
