@@ -99,7 +99,7 @@ Cosine Chroma count 18, Dense MiniLM dimensions 384. Max policy length 130, inde
 | Hybrid | 0.875 | 0.787574 |
 | MiniLM re-ranked | 0.875 | 0.860417 |
 
-The verbatim answer uses the first policy, so the assistant uses the highest MRR, with Hit Rate at 3 as the tie-breaker. The examples below had the most retrieval failures among the evaluated questions. Exact token overlap is a diagnostic, not proof of why a retriever ranked a policy where it did.
+The verbatim answer uses the first policy. In the recorded ranks, the expected policy was first for 13 of 16 questions with re-ranking, 12 with dense MiniLM, 11 with hybrid, and 8 with BM25. Applying the shared refusal cutoff left 12, 11, 10, and 8 correct answers respectively. Re-ranking remains the preferred method for this benchmark. The evaluator now measures correct answers, wrong answers, and refusals directly for each method. The golden set is used for both selection and reporting. The examples below had the most retrieval failures among the evaluated questions. Exact token overlap is a diagnostic, not proof of why a retriever ranked a policy where it did.
 
 | Question | Policy | Outside top three | Likely cause | Top-three retrievers |
 | --- | --- | --- | --- | --- |

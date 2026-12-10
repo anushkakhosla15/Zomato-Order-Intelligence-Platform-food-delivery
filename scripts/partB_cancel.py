@@ -92,6 +92,16 @@ def main():
     for t in (threshold, .5):
         cost, tn, fp, fn, tp = cost_at(yt, probabilities, t)
         test_costs.append((t, cost, tn, fp, fn, tp, tp/max(tp+fp,1), tp/max(tp+fn,1)))
+    _, selected_cost, _, false_alerts, _, true_alerts, _, _ = test_costs[0]
+    default_cost = test_costs[1][1]
+    alerts = false_alerts + true_alerts
+    workload = (
+        f"The {threshold:.2f} cutoff flags {alerts} of {len(yt)} test orders "
+        f"({1000 * alerts / len(yt):.0f} per 1,000). Of these, {false_alerts} did not cancel "
+        f"({false_alerts / max(alerts, 1):.1%} of flagged orders). "
+        f"The estimated saving versus 0.50 is INR {default_cost - selected_cost:,.0f} per 1,000 orders. "
+        "Use confirmation messages for the lower intervention band and reserve human calls for the higher band."
+    )
     ap = average_precision_score(yt, probabilities)
     report("reports/partB_cancel_risk.md", "Cancellation risk", [
       ("Framing", f"Positive class is cancellation. Training positives {y.sum()} of {len(y)} and test positives {yt.sum()} of {len(yt)}. Never-cancelled accuracy {1-yt.mean():.2%}, no-skill precision-recall AUC {yt.mean():.4f}. Accuracy rewards predicting the majority and ROC-AUC can hide false-alert burden with many negatives. Precision-recall AUC measures how well positive orders are surfaced. Leaky logistic test ROC-AUC {roc_auc_score(yt, inflated):.4f}."),
@@ -99,7 +109,7 @@ def main():
       ("Diagnostics", table(["Logistic", "TN", "FP", "FN", "TP", "Precision", "Recall", "F1"], controls) + "\n\n" + table(["Model", "Order", "Probability", "Label"], predictions)),
       ("Stratified five-fold comparison", table(["Model", "Precision", "Recall", "F1", "PR-AUC", "ROC-AUC", "PR-AUC SD"], metrics) + f"\n\nSelected {winner}; mean gap {ranked[0][4]-ranked[1][4]:.4f} versus winner fold SD {ranked[0][6]:.4f}. Final test PR-AUC {ap:.4f}."),
       ("Tree", table(["Maximum depth", "Train PR-AUC", "Test PR-AUC"], tree_comparison) + f"\n\nThe train–test gap changed from {tree_comparison[0][1]-tree_comparison[0][2]:.3f} to {tree_comparison[1][1]-tree_comparison[1][2]:.3f}. Root Gini {root:.8f}.\n\n```text\n{rules}```"),
-      ("Out-of-fold cost and held-out comparison", table(["Threshold", "INR per 1,000", "TN", "FP", "FN", "TP"], sweep) + "\n\n" + table(["Threshold", "INR per 1,000", "TN", "FP", "FN", "TP", "Precision", "Recall"], test_costs)),
+      ("Out-of-fold cost and held-out comparison", table(["Threshold", "INR per 1,000", "TN", "FP", "FN", "TP"], sweep) + "\n\n" + table(["Threshold", "INR per 1,000", "TN", "FP", "FN", "TP", "Precision", "Recall"], test_costs) + "\n\n" + workload),
       ("SHAP and artefacts", table(["Feature", "Mean absolute SHAP"], [(names[i], importance[i]) for i in np.argsort(importance)[-5:][::-1]]) + "\n\n" + table(["Order", "Base", "Raw log-odds", "Contributions", "Interpretation"], cases) + f"\n\nAll additivity checks passed. Pipeline {size} bytes, SHA-256 {sha}."),
     ])
     print(f"Cancel: {winner}, PR-AUC {ap:.4f}, threshold {threshold:.2f}; confusion-derived metrics, Gini and three SHAP checks passed")

@@ -96,4 +96,10 @@ The service loads the fitted models at startup. Build the Part D index and run t
 
 The verified environment is CPython 3.12.16 with the versions in `requirements.txt`. The support retrieval pipeline was evaluated with quantised ONNX exports of all-MiniLM-L6-v2 and ms-marco-MiniLM-L-6-v2 on CPU. If model files are unavailable, rebuild and evaluate with the TF-IDF or re-ranking fallback. The local language-model fallback supplies keyword triage, verbatim top-policy answers and an overlap judge. Both triage prompts therefore report the same keyword-stub predictions. The overlap judge is a proxy for policy agreement. To add the independent review, put your eight integer accuracy scores in a JSON array in `docs/human_answer_review.json`, in the order shown in the report, and rerun the Part D evaluation.
 
+### Container startup
+
+Run `docker build -t order-intelligence .` and then `docker run --rm -p 8000:8000 order-intelligence`. Startup builds the policy index and selects compatible retrieval settings before opening the API. The build context omits the encoder cache, so the default container uses the documented TF-IDF fallback. The startup evaluation writes serving settings without replacing the checked-in MiniLM report. Check support with a known policy question and verify the response includes the expected source ID.
+
+For ETA logs, `confidence` is the aggregate validation share within ten minutes. For cancellation logs, it is the estimated cancellation probability. Read it alongside the probability cutoff and resulting flag.
+
 Docker was unavailable on the verification host. The supplied Dockerfile documents the Linux CPU container setup, and the tested launch path is local Uvicorn. See `docs/verification_log.md` for the health check and verification results.

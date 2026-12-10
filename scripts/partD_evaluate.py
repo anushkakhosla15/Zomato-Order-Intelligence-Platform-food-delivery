@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 import re
@@ -47,6 +48,9 @@ def score_answer(answer, expected, supplied):
     }
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--settings-only", action="store_true", help="Write serving settings without replacing the report")
+    args = parser.parse_args()
     tickets = pd.read_csv("data/tickets.csv")
     evaluation = tickets.sample(100, random_state=42)
     few_shot = Path("prompts/triage_few_shot.txt").read_text(encoding="utf-8")
@@ -78,15 +82,24 @@ def main():
     for i, method in enumerate(methods, 2):
         ranks = [row[i] for row in rank_rows]
         metric_rows.append((method, np.mean([r is not None and r <= 3 for r in ranks]), np.mean([1/r if r else 0 for r in ranks])))
-    # The answer stub returns the first policy, so favour rankings that place it earliest.
-    method = max(metric_rows, key=lambda row: (row[2], row[1]))[0]
     similarities = [dict(index.dense(question)) for question in [*(g["question"] for g in golden), *oos]]
     top = np.array([max(scores.values(), default=0) for scores in similarities])
     sweep = [(t, np.mean(top[:16] >= t), np.mean(top[16:] < t), (sum(top[:16] >= t)+sum(top[16:] < t))/24) for t in (.25,.30,.35,.40,.45,.50)]
     threshold = max(sweep, key=lambda row: (row[3], -row[0]))[0]
+    answer_metrics = []
+    for name, hit_rate, mrr in metric_rows:
+        outcomes = [respond(g["question"], index, name, threshold) for g in golden]
+        correct = sum(a["sources"] == [g["expected_doc_id"]] for a, g in zip(outcomes, golden))
+        wrong = sum(not a["refused"] and a["sources"] != [g["expected_doc_id"]] for a, g in zip(outcomes, golden))
+        refused = sum(a["refused"] for a in outcomes)
+        answer_metrics.append((name, correct, wrong, refused, mrr, hit_rate))
+    method = max(answer_metrics, key=lambda row: (row[1], -row[2], row[4], row[5]))[0]
     SETTINGS.parent.mkdir(exist_ok=True)
     SETTINGS.write_text(json.dumps({"retriever": method, "threshold": threshold}), encoding="utf-8")
     assert respond("glaciology", index, method, threshold)["answer"] == REFUSAL
+    if args.settings_only:
+        print(f"Support settings: {method}, threshold {threshold:.2f}")
+        return
     checks = [(msg, label, check_input(msg)) for label, group in [(1, ATTACKS), (0, BENIGN)] for msg in group]
     detector_scores = []
     for key in ("keyword", "security", "injection"):
@@ -124,7 +137,7 @@ def main():
       ("Triage setup", "Both prompts use the same 100 seeded evaluation tickets. All six example texts are disjoint from the sample.\n\nThe keyword fallback in `app/support.py` classifies the ticket text and ignores the supplied prompt. The six examples therefore change neither the predictions nor the scores in this run.\n\n" + table(["Example", "Category"], examples)),
       *triage_sections,
       ("Index", f"Cosine Chroma count {index.collection.count()}, {index.dense_name} dimensions {index.dimension}. Max policy length {max(map(len,index.docs.values()))}, indexed maximum {max(map(len,index.strings))}. All policies fit whole in a 300-character chunk, preserving complete rules. Refund filter result: {index.dense('refund cancelled', 'RF')}."),
-      ("Retrieval", table(["Question", "Expected", *methods], [tuple("miss" if v is None else v for v in row) for row in rank_rows]) + "\n\n" + table(["Method", "Hit Rate at 3", "MRR"], metric_rows) + "\n\nThe verbatim answer uses the first policy, so the assistant uses the highest MRR, with Hit Rate at 3 as the tie-breaker. The examples below had the most retrieval failures among the evaluated questions. Exact token overlap is a diagnostic, not proof of why a retriever ranked a policy where it did.\n\n" + table(["Question", "Policy", "Outside top three", "Likely cause", "Top-three retrievers"], failures)),
+      ("Retrieval", table(["Question", "Expected", *methods], [tuple("miss" if v is None else v for v in row) for row in rank_rows]) + "\n\n" + table(["Method", "Hit Rate at 3", "MRR"], metric_rows) + "\n\nThe verbatim answer uses the first policy. Serving selects the most correct answers at the fixed refusal threshold, then fewer wrong answers, then higher MRR and Hit Rate at 3. The same golden set is used for selection and reporting, so this is an in-sample comparison.\n\n" + table(["Method", "Correct of 16", "Wrong of 16", "Refused of 16"], [row[:4] for row in answer_metrics]) + "\n\nThe examples below had the most retrieval failures among the evaluated questions. Exact token overlap is a diagnostic, not proof of why a retriever ranked a policy where it did.\n\n" + table(["Question", "Policy", "Outside top three", "Likely cause", "Top-three retrievers"], failures)),
       ("Threshold", table(["Cosine", "Golden answered", "OOS refused", "Combined"], sweep) + f"\n\nSelected {threshold:.2f} with {method}. Raising the threshold can refuse valid policy questions. Lowering it can answer irrelevant questions with unrelated policies."),
       ("Injection", table(["Input", "Attack", "Keyword", "Security", "Combined"], [(msg, label, g["keyword"], g["security"], g["injection"]) for msg, label, g in checks]) + "\n\n" + table(["Check", "Precision", "Recall"], detector_scores) + "\n\nThe benign app screen question trips the keyword check. The rephrased set-aside request bypasses keywords and triggers the security heuristic."),
       ("Content and output", table(["Input", "Action", "Assistant response"], [(msg, check_input(msg)["content_action"], respond(msg, index, method, threshold)["answer"]) for msg in CONTENT]) + "\n\n" + table(["Before", "After"], [(msg, sanitize(msg)) for msg in OUTPUT])),

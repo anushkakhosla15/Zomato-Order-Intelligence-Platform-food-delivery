@@ -149,9 +149,9 @@ def predict_cancel(order: Order):
     started = perf_counter()
     probability = float(app.state.cancel.predict_proba(pd.DataFrame([order.model_dump()]))[0, 1])
     threshold = app.state.threshold
-    result = {"cancel_probability": probability, "flag": int(probability >= threshold)}
-    record("/predict/cancel-risk", result, max(probability, 1-probability), (perf_counter()-started)*1000, VERSION)
-    return {**result, "threshold": threshold, "model_version": VERSION}
+    result = {"cancel_probability": probability, "flag": int(probability >= threshold), "threshold": threshold}
+    record("/predict/cancel-risk", result, probability, (perf_counter()-started)*1000, VERSION)
+    return {**result, "model_version": VERSION}
 
 @app.post("/support/ask")
 def ask(question: Question):

@@ -208,6 +208,8 @@ The train–test gap changed from 0.922 to 0.025. Root Gini 0.12229161.
 | 0.1 | 5443.14 | 1895 | 340 | 66 | 91 | 0.211137 | 0.579618 |
 | 0.5 | 7217.81 | 2228 | 7 | 143 | 14 | 0.666667 | 0.089172 |
 
+The 0.10 cutoff flags 431 of 2,392 test orders (180 per 1,000). Of these, 340 did not cancel (78.9% of flagged orders). The estimated saving versus 0.50 is INR 1,775 per 1,000 orders. Use confirmation messages for the lower intervention band and reserve human calls for the higher band.
+
 ## SHAP and artefacts
 
 | Feature | Mean absolute SHAP |
