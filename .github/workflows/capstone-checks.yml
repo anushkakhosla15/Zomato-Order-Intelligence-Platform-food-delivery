@@ -37,7 +37,7 @@ jobs:
         run: |
           docker run --detach --name order-intelligence-check --publish 127.0.0.1:8000:8000 order-intelligence:checks
           trap 'docker logs order-intelligence-check; docker rm -f order-intelligence-check' EXIT
-          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/health
+          curl --fail --silent --show-error --connect-timeout 2 --max-time 5 --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/health
           python - <<'PY'
           import json
           from pathlib import Path
