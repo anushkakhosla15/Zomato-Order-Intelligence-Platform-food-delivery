@@ -1,0 +1,57 @@
+name: Capstone API and Docker checks
+
+on:
+  push:
+    branches:
+      - capstone-support-and-serving
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out the reviewed commit
+        run: |
+          git init
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Build the container
+        run: docker build --tag order-intelligence:checks .
+      - name: Run release gates and the full API suite
+        run: |
+          docker run --rm order-intelligence:checks sh -ec '
+            python -m scripts.partD_build_index
+            python -m scripts.partD_evaluate --settings-only
+            python -m mlops.pipeline_gates
+            result=0
+            python -m mlops.pipeline_gates --simulate-failure || result=$?
+            test "$result" -eq 1
+            python -m tests.api_checks
+          '
+      - name: Check the default container startup over HTTP
+        run: |
+          docker run --detach --name order-intelligence-check --publish 127.0.0.1:8000:8000 order-intelligence:checks
+          trap 'docker logs order-intelligence-check; docker rm -f order-intelligence-check' EXIT
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/health
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+
+          policies = json.loads(Path("data/help_center.json").read_text())
+          policy = next(row for row in policies if row["doc_id"] == "ZPOL-GC-04")
+          request = Request(
+              "http://127.0.0.1:8000/support/ask",
+              data=json.dumps({"question": f"{policy['doc_id']}: {policy['text']}"}).encode(),
+              headers={"Content-Type": "application/json"},
+          )
+          with urlopen(request, timeout=20) as response:
+              result = json.load(response)
+          assert result["refused"] is False and result["sources"] == [policy["doc_id"]], result
+          print("Default container served expected policy", result["sources"][0])
+          PY
