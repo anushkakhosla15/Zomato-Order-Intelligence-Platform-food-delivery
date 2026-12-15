@@ -60,6 +60,7 @@ If script activation is disabled, invoke `.\.venv\Scripts\python.exe` in place o
 | `python scripts/partE_responsible_ai.py` | `Responsible AI: five-city selection ratio 0.6681; shifted distance PSI 4.8939` |
 | `python -m mlops.pipeline_gates` | `data-quality: PASS`, `model: PASS`, and `output: PASS` |
 | `python -m mlops.pipeline_gates --simulate-failure` | `data-quality: FAIL Constant features ['items']`, with expected exit code 1 |
+| `python scripts/partD_evaluate.py --settings-only` | Selects serving settings for the active encoders without rewriting the support report |
 | `python tests/api_checks.py` | `API: 6 routes, 422 case, 5-row offline agreement, and injection refusal passed`, followed by monitoring metrics |
 | `python scripts/partE_verify.py` | Repeats the gate and API results, checks local Uvicorn, and writes `docs/verification_log.md` |
 
@@ -85,10 +86,11 @@ On Windows, run `powershell -ExecutionPolicy Bypass -File .\start.ps1` from the 
 
 ```powershell
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-Invoke-RestMethod http://127.0.0.1:8000/health
 ```
 
-Open `http://127.0.0.1:8000/` in a browser for the order prediction and support forms. The interactive API documentation is at `/docs`.
+Open the local server address printed by Uvicorn in a browser. The dashboard is at `/`, the health check is at `/health`, and the interactive API documentation is at `/docs`.
+
+If you skip the optional MiniLM downloads, build the index with `python scripts/partD_build_index.py`, then run `python scripts/partD_evaluate.py --settings-only` before `python tests/api_checks.py`. This selects TF-IDF-compatible serving settings while preserving the checked-in MiniLM report.
 
 The service loads the fitted models at startup. Build the Part D index and run the support evaluation to enable policy responses. Prediction requests use the order-time fields listed by `/info`. Support requests use a JSON object with one `question` string.
 
