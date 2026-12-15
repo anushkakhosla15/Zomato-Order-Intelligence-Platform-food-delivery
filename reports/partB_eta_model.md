@@ -14,15 +14,14 @@ Target delivery_time_min. Baseline RMSE 14.75 min. Final Lasso RMSE 4.92 min, MA
 | cancelled | Cancellation target and future information for ETA |
 | refund_issued | Observed after the outcome |
 | is_value_outlier | Derived audit field; numerical order value is already supplied |
-| prep_time_min | Included as an estimated kitchen time supplied at prediction |
-| rider_load | Included as the current rider or dispatch-candidate load snapshot |
+| prep_time_min | Use the kitchen estimate available at scoring. Actual preparation duration is only known later. |
+| rider_load | Use the current active-order count for the assigned rider or dispatch candidate at scoring. Later assignments and completions are future information. |
 
 Training-only restaurant frequencies use no outcomes. Numeric and categorical transforms refit inside each training fold.
 
 ## Linear checks
 
-Rank 31/31. Numeric coefficients measure minutes per standard deviation. Dummy effects are relative to the first category. [array(['Bengaluru', 'Delhi', 'Hyderabad', 'Mumbai', 'Pune'], dtype=object), array(['clear', 'heavy_rain', 'rain'], dtype=object), array(['card', 'cod', 'upi', 'wallet'], dtype=object), array(['Biryani', 'Chinese', 'Desserts', 'North Indian', 'Pizza',
-       'South Indian'], dtype=object), array(['long', 'medium', 'short'], dtype=object)]
+Rank 31/31. Numeric coefficients measure minutes per standard deviation. Categorical reference levels: city = Bengaluru, weather = clear, payment_mode = card, cuisine = Biryani, distance_band = long.
 
 | Feature | Minutes |
 | --- | --- |
@@ -141,5 +140,7 @@ Mean -0.05, standard deviation 4.92 minutes.
 | Short ≤3 | 950 | 3.58969 | 3.59155 |
 
 Distance missing has the highest segment RMSE, so estimates there warrant a wider time range. The model relies on prediction-time prep and load estimates and was evaluated on synthetic orders. Artefact size 3428 bytes, SHA-256 f96f30541e6f8cf422b4b291b39ac1d238ed2d533ce50f47b789b4a9c6641b45. Load joblib files only from trusted sources.
+
+Use a wider estimated arrival window for longer trips and validate coverage before presenting the window as a probability.
 
 Residual spread is higher for long trips than for short trips. The API logs ETA confidence as the aggregate validation share within ten minutes (96.7%).

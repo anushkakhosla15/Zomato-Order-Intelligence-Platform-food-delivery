@@ -40,6 +40,6 @@ LEAKAGE = [
     ("cancelled", "Cancellation target and future information for ETA"),
     ("refund_issued", "Observed after the outcome"),
     ("is_value_outlier", "Derived audit field; numerical order value is already supplied"),
-    ("prep_time_min", "Included as an estimated kitchen time supplied at prediction"),
-    ("rider_load", "Included as the current rider or dispatch-candidate load snapshot"),
+    ("prep_time_min", "Use the kitchen estimate available at scoring. Actual preparation duration is only known later."),
+    ("rider_load", "Use the current active-order count for the assigned rider or dispatch candidate at scoring. Later assignments and completions are future information."),
 ]

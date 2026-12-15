@@ -42,19 +42,19 @@ def main():
     radius = 1.96 * eta.std(ddof=1) / np.sqrt(len(eta))
     tests = [("Shapiro " + w, "Normal", "Non-normal", r.statistic, r.pvalue, "Normality rejected" if r.pvalue < .05 else "Insufficient evidence of non-normality") for w, r in zip(("clear", "rain"), normal)]
     tests += [
-        ("Welch t" if gaussian else "Mann–Whitney U", "Same means" if gaussian else "Same distributions", "Different means" if gaussian else "Different distributions", weather_test.statistic, weather_test.pvalue, "Weather groups differ" if weather_test.pvalue < .05 else "Insufficient evidence of a weather difference"),
-        ("ANOVA" if gaussian else "Kruskal–Wallis", "Cities share the same mean" if gaussian else "Cities share the same distribution", "At least one differs", city_test.statistic, city_test.pvalue, "Investigate city-level delivery differences" if city_test.pvalue < .05 else "Insufficient evidence of city differences"),
-        ("Chi-square", "Payment and cancellation independent", "Payment and cancellation associated", chi.statistic, chi.pvalue, "Payment is associated with cancellation" if chi.pvalue < .05 else "Insufficient evidence of association"),
+        ("Welch t" if gaussian else "Mann–Whitney U", "Same means" if gaussian else "Same distributions", "Different means" if gaussian else "Different distributions", weather_test.statistic, weather_test.pvalue, "Delivery times differ between rainy and clear orders" if weather_test.pvalue < .05 else "Insufficient evidence of a weather difference"),
+        ("ANOVA" if gaussian else "Kruskal–Wallis", "Cities share the same mean" if gaussian else "Cities share the same distribution", "At least one differs", city_test.statistic, city_test.pvalue, "Investigate city-level delivery differences" if city_test.pvalue < .05 else "No clear evidence of delivery-time differences among these cities"),
+        ("Chi-square", "Payment and cancellation independent", "Payment and cancellation associated", chi.statistic, chi.pvalue, "Cancellation rates vary by payment method" if chi.pvalue < .05 else "Insufficient evidence of association"),
     ]
     quality = [
-        ("Accuracy", int((raw["items"].eq(0) | raw["distance_km"].lt(0)).sum()), "Remove impossible item counts and distances"),
-        ("Completeness", int((raw[["distance_km","prep_time_min","rider_load","weather"]].isna().any(axis=1) | raw["weather"].eq("NA")).sum()), "Standardise NA weather and compute train-only imputation"),
-        ("Consistency", int((raw["order_ts"].str.contains("/") | raw["order_value_inr"].str.startswith("INR") | ~raw["city"].isin(CITIES)).sum()), "Standardise city and parse both formats and currency"),
-        ("Timeliness", 0, "Validate the required time window"),
+        ("Accuracy", int((raw["items"].eq(0) | raw["distance_km"].lt(0)).sum()), "Step 4: remove impossible items and distances"),
+        ("Completeness", int((raw[["distance_km","prep_time_min","rider_load","weather"]].isna().any(axis=1) | raw["weather"].eq("NA")).sum()), "Step 2: standardise NA weather. After splitting: impute from training values."),
+        ("Consistency", int((raw["order_ts"].str.contains("/") | raw["order_value_inr"].str.startswith("INR") | ~raw["city"].isin(CITIES)).sum()), "Steps 2–3: standardise city and parse dates and currency"),
+        ("Timeliness", 0, "Step 3 and final checks: parse timestamps and validate the time window"),
     ]
     report("reports/partA_data_audit.md", "Data foundation and statistical audit", [
         ("Cleaning and split", table(["Step", "Rows", "Missing cells"], audit) + f"\n\nTraining outliers {train.is_value_outlier.sum()}, test outliers {test.is_value_outlier.sum()}. Fences and imputation learned from train. Both joins matched every order. Pandas–NumPy maximum difference {delta:.3g}."),
-        ("Data quality", table(["Dimension", "Raw rows affected", "Treatment"], quality)),
+        ("Data quality", table(["Dimension", "Raw rows affected", "Cleaning step and treatment"], quality)),
         ("City and weather", table(["City", "Weather", "Mean minutes", "Orders", "Cancellation rate"], [(*idx, *row) for idx, row in zip(grouped.index, grouped.to_numpy())]) + "\n\n" + table(["City", "Percent above 60 minutes"], list(late.items()))),
         ("Training exploration", table(["Target or feature", "Skew", "Log skew"], skew) + "\n\n" + table(["Feature", "ETA correlation"], list(corr.items()))),
         ("Statistical tests at α = 0.05", table(["Test", "H0", "H1", "Statistic", "p-value", "Decision"], tests) + f"\n\nThe Shapiro results select {'parametric' if gaussian else 'rank-based'} comparisons. A payment association alone cannot establish causation. Type I error is concluding there is a weather difference when there is none. Type II error is missing a real weather difference."),

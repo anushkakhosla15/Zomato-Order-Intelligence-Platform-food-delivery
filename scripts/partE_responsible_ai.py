@@ -60,15 +60,26 @@ def main():
       ("Privacy", table(["File", "Field", "Classification"], privacy) + "\n\nPseudonymisation replaces identifiers with tokens that can still be linked with additional information. Anonymisation removes reasonably usable routes to identifying an individual. Prediction logging omits identifiers because operational monitoring can use aggregated outputs without linking events to customers."),
       ("Human oversight", f"Lower cutoff {threshold:.2f}; upper cutoff {high:.2f}, chosen by minimum training cost among sweep thresholds at least 0.15 higher where available. The upper band prioritises limited human capacity. Both intervention bands use the brief's ₹15 false-alert proxy because separate messaging and call costs were unspecified.\n\n" + table(["Band", "Action", "Orders", "Per 1,000", "Cost contribution INR per 1,000"], oversight)),
     ])
+    distance = test.distance_km
+    eta_bands = []
+    for label, mask in (
+        ("Short (≤3 km)", distance.le(3)),
+        ("Medium (>3 to 7 km)", distance.gt(3) & distance.le(7)),
+        ("Long (>7 km)", distance.gt(7)),
+        ("Distance missing", distance.isna()),
+    ):
+        rmse = root_mean_squared_error(test.delivery_time_min[mask], eta_prediction[mask]) if mask.any() else "N/A"
+        eta_bands.append((label, int(mask.sum()), rmse))
     report("docs/model_card_eta.md", "ETA model card", [
        ("Intended use", "Estimate order delivery time in minutes from synthetic order-time inputs."),
        ("Training data and metrics", f"Trained on {len(train)} synthetic orders. Held-out RMSE {root_mean_squared_error(test.delivery_time_min, eta_prediction):.3f} minutes.\n\n" + table(["City", "Orders", "RMSE"], eta_groups)),
-       ("Limitations and ethics", "Synthetic performance does not establish production accuracy. Prep time and rider load are assumed available. Use a range for uncertain estimates and alert operators to city-level discrepancies."),
+       ("Distance-band performance", table(["Distance band", "Orders", "RMSE (minutes)"], eta_bands)),
+       ("Limitations and ethics", "Synthetic results need validation on real orders. Use wider windows when distance is missing or the trip is long. Monitor errors by city and avoid using uncertain ETA estimates as the sole basis for rider performance decisions."),
     ])
     report("docs/model_card_cancel_risk.md", "Cancellation model card", [
        ("Intended use", "Prioritise voluntary order confirmation and human follow-up."),
        ("Training data and metrics", f"Trained on {len(train)} synthetic orders with prevalence {train.cancelled.mean():.2%}. Test PR-AUC {average_precision_score(truth,predictions):.4f}. At the operating threshold of {threshold:.2f}, overall precision is {(truth & flags).sum()/max(flags.sum(), 1):.3f} and recall is {(truth & flags).sum()/truth.sum():.3f}.\n\n" + fairness_table),
-       ("Limitations and ethics", "Weighted probabilities need calibration before interpreting them as individual likelihoods. City metrics have few positives. Avoid punitive decisions or denial of service based solely on the model."),
+       ("Limitations and ethics", "Test precision is roughly one true cancellation per five flags. Validate probability calibration and city-level false alerts before using the score on real orders. Use it for voluntary confirmation or human follow-up. Decisions to cancel orders, deny service, or penalise customers or riders require independent evidence."),
     ])
     report("docs/decisions.md", "Decisions and risks", [
        ("Threshold selection", "Context: false negatives cost more than false positives. Decision: tune on out-of-fold cost. Consequence: contact volume depends on the saved threshold and cost assumptions."),

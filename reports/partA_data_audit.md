@@ -18,12 +18,12 @@ Training outliers 124, test outliers 30. Fences and imputation learned from trai
 
 ## Data quality
 
-| Dimension | Raw rows affected | Treatment |
+| Dimension | Raw rows affected | Cleaning step and treatment |
 | --- | --- | --- |
-| Accuracy | 40 | Remove impossible item counts and distances |
-| Completeness | 1432 | Standardise NA weather and compute train-only imputation |
-| Consistency | 4574 | Standardise city and parse both formats and currency |
-| Timeliness | 0 | Validate the required time window |
+| Accuracy | 40 | Step 4: remove impossible items and distances |
+| Completeness | 1432 | Step 2: standardise NA weather. After splitting: impute from training values. |
+| Consistency | 4574 | Steps 2–3: standardise city and parse dates and currency |
+| Timeliness | 0 | Step 3 and final checks: parse timestamps and validate the time window |
 
 ## City and weather
 
@@ -72,9 +72,9 @@ Training outliers 124, test outliers 30. Fences and imputation learned from trai
 | --- | --- | --- | --- | --- | --- |
 | Shapiro clear | Normal | Non-normal | 0.965823 | 2.17467e-09 | Normality rejected |
 | Shapiro rain | Normal | Non-normal | 0.982344 | 9.23174e-06 | Normality rejected |
-| Mann–Whitney U | Same distributions | Different distributions | 89128.5 | 3.99596e-15 | Weather groups differ |
-| Kruskal–Wallis | Cities share the same distribution | At least one differs | 2.99359 | 0.558898 | Insufficient evidence of city differences |
-| Chi-square | Payment and cancellation independent | Payment and cancellation associated | 182.225 | 2.91723e-39 | Payment is associated with cancellation |
+| Mann–Whitney U | Same distributions | Different distributions | 89128.5 | 3.99596e-15 | Delivery times differ between rainy and clear orders |
+| Kruskal–Wallis | Cities share the same distribution | At least one differs | 2.99359 | 0.558898 | No clear evidence of delivery-time differences among these cities |
+| Chi-square | Payment and cancellation independent | Payment and cancellation associated | 182.225 | 2.91723e-39 | Cancellation rates vary by payment method |
 
 The Shapiro results select rank-based comparisons. A payment association alone cannot establish causation. Type I error is concluding there is a weather difference when there is none. Type II error is missing a real weather difference.
 

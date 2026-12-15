@@ -14,8 +14,8 @@ Positive class is cancellation. Training positives 626 of 9568 and test positive
 | cancelled | Cancellation target and future information for ETA |
 | refund_issued | Observed after the outcome |
 | is_value_outlier | Derived audit field; numerical order value is already supplied |
-| prep_time_min | Included as an estimated kitchen time supplied at prediction |
-| rider_load | Included as the current rider or dispatch-candidate load snapshot |
+| prep_time_min | Use the kitchen estimate available at scoring. Actual preparation duration is only known later. |
+| rider_load | Use the current active-order count for the assigned rider or dispatch candidate at scoring. Later assignments and completions are future information. |
 
 ## Diagnostics
 
@@ -222,8 +222,8 @@ The 0.10 cutoff flags 431 of 2,392 test orders (180 per 1,000). Of these, 340 di
 
 | Order | Base | Raw log-odds | Contributions | Interpretation |
 | --- | --- | --- | --- | --- |
-| 107570 | -0.009076548 | 3.5950985 | cat__weather_heavy_rain +1.153, num__distance_km +0.887, cat__payment_mode_cod +0.650 | cat__weather_heavy_rain raises estimated risk the most. |
-| 110839 | -0.009076548 | -1.4254397 | num__rider_load -0.549, num__rain_distance -0.388, cat__payment_mode_cod -0.346 | num__rider_load lowers estimated risk the most. |
-| 108288 | -0.009076548 | -7.656802 | num__order_value_inr -2.604, num__prep_time_min -1.348, num__rating -1.100 | num__order_value_inr lowers estimated risk the most. |
+| 107570 | -0.009076548 | 3.5950985 | cat__weather_heavy_rain +1.153, num__distance_km +0.887, cat__payment_mode_cod +0.650 | Heavy rain raises the model’s estimated cancellation risk the most for this order. |
+| 110839 | -0.009076548 | -1.4254397 | num__rider_load -0.549, num__rain_distance -0.388, cat__payment_mode_cod -0.346 | The rider's active-order count lowers the model’s estimated cancellation risk the most for this order. |
+| 108288 | -0.009076548 | -7.656802 | num__order_value_inr -2.604, num__prep_time_min -1.348, num__rating -1.100 | The order value lowers the model’s estimated cancellation risk the most for this order. |
 
 All additivity checks passed. Pipeline 3521 bytes, SHA-256 58856d5b9d1a4425f44b7304fcb454e833664b0b0a7d4eb1a6e8e7d4ff671168.

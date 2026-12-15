@@ -92,3 +92,11 @@ Monitoring counters and latency percentiles for the final 200 requests: {'predic
 {"status":"ok"}Default container served expected policy ZPOL-GC-04
 Support settings: Dense TF-IDF, threshold 0.30
 ```
+
+## Fresh-checkout MiniLM review verification
+
+GitHub Actions run 49494618516 built the container, downloaded the pinned dense and re-ranking MiniLM encoders, rebuilt the index, and ran the full Part D evaluator using the committed independent ratings. The regenerated report reproduced the following result:
+
+```text
+Mean absolute difference 0.375; within one point 100.0%.
+```

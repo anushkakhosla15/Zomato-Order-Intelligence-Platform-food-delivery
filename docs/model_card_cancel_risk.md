@@ -18,4 +18,4 @@ Trained on 9568 synthetic orders with prevalence 6.54%. Test PR-AUC 0.3330. At t
 
 ## Limitations and ethics
 
-Weighted probabilities need calibration before interpreting them as individual likelihoods. City metrics have few positives. Avoid punitive decisions or denial of service based solely on the model.
+Test precision is roughly one true cancellation per five flags. Validate probability calibration and city-level false alerts before using the score on real orders. Use it for voluntary confirmation or human follow-up. Decisions to cancel orders, deny service, or penalise customers or riders require independent evidence.

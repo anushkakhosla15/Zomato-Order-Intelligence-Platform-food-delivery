@@ -16,6 +16,15 @@ Trained on 9568 synthetic orders. Held-out RMSE 4.917 minutes.
 | Mumbai | 525 | 4.82141 |
 | Pune | 473 | 5.46685 |
 
+## Distance-band performance
+
+| Distance band | Orders | RMSE (minutes) |
+| --- | --- | --- |
+| Short (≤3 km) | 950 | 3.58969 |
+| Medium (>3 to 7 km) | 1021 | 4.19898 |
+| Long (>7 km) | 330 | 5.58566 |
+| Distance missing | 91 | 13.7893 |
+
 ## Limitations and ethics
 
-Synthetic performance does not establish production accuracy. Prep time and rider load are assumed available. Use a range for uncertain estimates and alert operators to city-level discrepancies.
+Synthetic results need validation on real orders. Use wider windows when distance is missing or the trip is long. Monitor errors by city and avoid using uncertain ETA estimates as the sole basis for rider performance decisions.

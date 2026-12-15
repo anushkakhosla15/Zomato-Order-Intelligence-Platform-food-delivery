@@ -17,6 +17,16 @@ from src.features import LEAKAGE, preprocessing
 from src.modeling import cost_at, cost_sweep, load_split, save_pipeline
 from src.reporting import report, table
 
+def display_feature(name):
+    feature = name.split("__", 1)[-1]
+    labels = {
+        "weather_heavy_rain": "Heavy rain",
+        "rider_load": "The rider's active-order count",
+        "order_value_inr": "The order value",
+    }
+    return labels.get(feature, feature.replace("_", " ").capitalize())
+
+
 def main():
     train, test = load_split()
     y, yt = train.cancelled, test.cancelled
@@ -87,7 +97,7 @@ def main():
         top = np.argsort(np.abs(values))[-3:][::-1]
         cases.append((test.order_id.iloc[i], explanation.base_values[i], margin,
                       ", ".join(f"{names[j]} {values[j]:+.3f}" for j in top),
-                      f"{names[top[0]]} {'raises' if values[top[0]] > 0 else 'lowers'} estimated risk the most."))
+                      f"{display_feature(names[top[0]])} {'raises' if values[top[0]] > 0 else 'lowers'} the model’s estimated cancellation risk the most for this order."))
     test_costs = []
     for t in (threshold, .5):
         cost, tn, fp, fn, tp = cost_at(yt, probabilities, t)

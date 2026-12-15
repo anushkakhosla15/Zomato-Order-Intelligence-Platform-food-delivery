@@ -12,7 +12,7 @@ from sklearn.neighbors import KNeighborsRegressor
 from sklearn.pipeline import Pipeline
 from xgboost import XGBRegressor
 
-from src.features import LEAKAGE, preprocessing
+from src.features import CAT, LEAKAGE, preprocessing
 from src.modeling import digest, load_split, save_pipeline
 from src.reporting import report, table
 from pathlib import Path
@@ -92,15 +92,19 @@ def main():
     grows = distance_errors["Long >7"] > distance_errors["Short ≤3"]
     size, sha = save_pipeline(selected, "models/eta_pipeline.joblib")
     assert len(selected.predict(test.head())) == 5
+    encoder = linear.named_steps['preprocess'].named_transformers_['cat']['encode']
+    references = ', '.join(f'{feature} = {levels[0]}' for feature, levels in zip(CAT, encoder.categories_))
     report("reports/partB_eta_model.md", "Delivery-time regression", [
       ("Result", f"Target delivery_time_min. Baseline RMSE {baseline:.2f} min. Final {chosen[1]} RMSE {rmse:.2f} min, MAE {mae:.2f} min, improvement {(1-rmse/baseline):.1%} against a 30% goal. A typical absolute miss is approximately {mae:.1f} minutes."),
       ("Availability and leakage", table(["Column", "Decision or prediction-time assumption"], LEAKAGE) + "\n\nTraining-only restaurant frequencies use no outcomes. Numeric and categorical transforms refit inside each training fold."),
-      ("Linear checks", f"Rank {rank}/{x.shape[1]+1}. Numeric coefficients measure minutes per standard deviation. Dummy effects are relative to the first category. " + str(linear.named_steps["preprocess"].named_transformers_["cat"]["encode"].categories_) + "\n\n" + table(["Feature", "Minutes"], [(names[i], coefficient[i]) for i in np.argsort(abs(coefficient))[-3:][::-1]]) + f"\n\nLasso zeroed {len(zeros)} features: {', '.join(zeros)}. L1 can put coefficients at exactly zero due to the corner in its penalty, while L2 shrinks them smoothly."),
+      ("Linear checks", f"Rank {rank}/{x.shape[1]+1}. Numeric coefficients measure minutes per standard deviation. Categorical reference levels: {references}.\n\n" + table(["Feature", "Minutes"], [(names[i], coefficient[i]) for i in np.argsort(abs(coefficient))[-3:][::-1]]) + f"\n\nLasso zeroed {len(zeros)} features: {', '.join(zeros)}. L1 can put coefficients at exactly zero due to the corner in its penalty, while L2 shrinks them smoothly."),
       ("Training cross-validation", table(["Model", "Parameters", "CV RMSE", "SD", "Validation RMSE"], [row[1:2]+row[3:7] for row in runs])),
       ("Ensembles", f"Forest OOB R² {forest_model.oob_score_:.4f}, validation R² {r2_score(val.delivery_time_min, forest.predict(val)):.4f}, test R² {r2_score(yt, forest.predict(test)):.4f}. XGBoost early-stopped validation best iteration {early.best_iteration}.\n\nImpurity reduction\n\n" + top(f_names, forest_model.feature_importances_) + "\n\nPermutation\n\n" + top(f_names, permutation.importances_mean) + "\n\nImpurity credits training splits, while permutation tests dependence on each feature on held-out rows."),
       ("Residuals and artefact", f"Mean {residual.mean():.2f}, standard deviation {residual.std(ddof=1):.2f} minutes.\n\n" + table(["Segment", "Rows", "RMSE", "Residual SD"], segments) + f"\n\n{worst[0]} has the highest segment RMSE, so estimates there warrant a wider time range. The model relies on prediction-time prep and load estimates and was evaluated on synthetic orders. Artefact size {size} bytes, SHA-256 {sha}. Load joblib files only from trusted sources."),
     ])
     with Path("reports/partB_eta_model.md").open("a", encoding="utf-8") as handle:
+        if grows:
+            handle.write("\nUse a wider estimated arrival window for longer trips and validate coverage before presenting the window as a probability.\n")
         handle.write(f"\nResidual spread {'is higher' if grows else 'is no higher'} for long trips than for short trips. "
                      f"The API logs ETA confidence as the aggregate validation share within ten minutes ({validation_confidence:.1%}).\n")
     print(f"ETA: rank {rank}/{x.shape[1]+1}; final RMSE {rmse:.4f}; baseline {baseline:.4f}; {size} bytes")
