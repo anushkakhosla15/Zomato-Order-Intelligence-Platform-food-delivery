@@ -62,7 +62,7 @@ def main():
     baseline = root_mean_squared_error(yt, np.full(len(yt), y.mean()))
     final = ["FINAL", *chosen[1:7], rmse, mae, r2_score(yt, prediction), "Selected by mean training CV RMSE"]
     Path("experiments").mkdir(exist_ok=True)
-    pd.DataFrame([*runs, final], columns="run_id model data_version params_json cv_rmse_mean cv_rmse_std val_rmse test_rmse test_mae test_r2 notes".split()).to_csv("experiments/experiment_log.csv", index=False)
+    pd.DataFrame([*runs, final], columns="run_id model data_version params_json cv_rmse_mean cv_rmse_std val_rmse test_rmse test_mae test_r2 notes".split()).to_csv("experiments/experiment_log.csv", index=False, lineterminator="\n")
     linear.fit(train, y)
     x = linear[:-1].transform(train)
     rank = np.linalg.matrix_rank(np.column_stack([np.ones(len(x)), x]))

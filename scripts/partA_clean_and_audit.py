@@ -12,7 +12,7 @@ def main():
     train, test = flag_outliers(*train_test_split(clean, test_size=.2, random_state=42, stratify=clean["cancelled"]))
     train_i, test_i = impute_train_test(train, test)
     for name, frame in zip(("train", "test", "train_imputed", "test_imputed"), (train, test, train_i, test_i)):
-        frame.to_csv(f"data/{name}.csv", index=False)
+        frame.to_csv(f"data/{name}.csv", index=False, lineterminator="\n")
         audit.append(snapshot(name, frame))
     merged = train_i.merge(pd.read_csv("data/restaurants.csv"), how="left", on="restaurant_id", indicator="_merge_restaurant")
     merged = merged.merge(pd.read_csv("data/customers.csv").drop(columns="city"), how="left", on="customer_id", indicator="_merge_customer")

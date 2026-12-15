@@ -220,4 +220,4 @@ Score answers from 1 (incorrect or unsupported) to 5 (fully accurate), using 3 f
 
 Mean absolute difference 0.375; within one point 100.0%.
 
-The independent reviewer scored questions 4 and 7 one point lower than the judge because the answers quoted the correct rules but left customers to apply them to their orders. On question 8, the reviewer gave the refusal partial credit for avoiding an invented answer, while the judge gave it a 1 because it omitted the available deletion policy.
+I scored questions 4 and 7 one point lower than the judge because the answers quoted the correct rules but left customers to apply them to their orders. On question 8, I gave the refusal partial credit for avoiding an invented answer, while the judge gave it a 1 because it omitted the available deletion policy.
