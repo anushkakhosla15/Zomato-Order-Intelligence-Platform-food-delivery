@@ -37,7 +37,7 @@ Explained variance by component [0.53411, 0.40457, 0.0337, 0.02762]; components 
 | Isolation Forest 0.01 | 120 | 117 | 0.975 | 0.975 | 0.975 |
 | Isolation Forest 0.02 | 240 | 120 | 0.5 | 1 | 0.666667 |
 
-Z-score gave the highest F1 (1.000). Training order value skew is 10.58. Extreme right-tail values can inflate the mean and standard deviation and mask moderately anomalous orders.
+Deploy Z-score for this dataset. It achieved the highest F1 (1.000) on the labelled abnormal baskets. Training order value is strongly right-skewed (skewness 10.58). Numerous extreme orders can pull the mean up and widen the standard deviation, hiding moderately unusual baskets. Here the z-score rule caught 120 labelled cases at 100.0% recall. Evaluate it on less extreme baskets before using it beyond this dataset.
 
 ## Recommendations
 
