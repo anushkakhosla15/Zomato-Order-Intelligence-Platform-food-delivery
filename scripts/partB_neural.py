@@ -82,7 +82,7 @@ def main():
     report("reports/partB_neural_challenger.md", "Neural cancellation challenger", [
         ("Architecture and checks", f"Input width {x.shape[1]}, two hidden layers with batch normalisation, ReLU and Kaiming initialisation. Both parameter counts equal {calculated}. Best checkpoint logits reproduced within 1e-6. Early-stop patience 8; run ended at epoch {len(epochs)} with {stale} stale epochs."),
         ("Training", table(["Epoch", "Mean loss", "Validation PR-AUC", "Learning rate"], epochs)),
-        ("Test comparison", table(["Model", "Threshold", "PR-AUC", "Recall", "Precision", "INR per 1,000"], rows) + f"\n\n{preferred} has lower observed operating cost at its frozen threshold. The Stage 2 model has the advantage of simpler operational explanations. Compare the relative PR-AUC and cost in the table before replacing it, especially since the neural threshold came from a smaller validation sample."),
+        ("Test comparison", table(["Model", "Threshold", "PR-AUC", "Recall", "Precision", "INR per 1,000"], rows) + f"\n\nServe {preferred} based on the lower observed operating cost at its frozen threshold. Test PR-AUC was {rows[0][2]:.3f} for Stage 2 and {rows[1][2]:.3f} for the MLP. Stage 2 is easier to explain operationally. Interpret the cost gap in light of the smaller validation sample used to choose the neural threshold."),
     ])
     print(f"Neural: {calculated} parameters; checkpoint reload passed; {len(epochs)} epochs")
 

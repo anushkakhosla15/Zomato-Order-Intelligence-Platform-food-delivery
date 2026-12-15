@@ -37,4 +37,4 @@ Input width 30, two hidden layers with batch normalisation, ReLU and Kaiming ini
 | Stage 2 | 0.1 | 0.333037 | 0.579618 | 0.211137 | 5443.14 |
 | MLP | 0.68 | 0.30271 | 0.496815 | 0.246057 | 5461.96 |
 
-Stage 2 has lower observed operating cost at its frozen threshold. The Stage 2 model has the advantage of simpler operational explanations. Compare the relative PR-AUC and cost in the table before replacing it, especially since the neural threshold came from a smaller validation sample.
+Serve the Stage 2 logistic model. It has higher test PR-AUC (0.333 versus 0.303), lower estimated cost (INR 5,443.14 versus INR 5,461.96 per 1,000 orders), and simpler operational explanations. The cost difference is small, and the neural threshold was chosen on a smaller validation sample.

@@ -47,7 +47,7 @@ Positive class is cancellation. Training positives 626 of 9568 and test positive
 | Weighted forest | 0.216314 | 0.5 | 0.301423 | 0.250411 | 0.771328 | 0.0323538 |
 | Weighted XGBoost | 0.181964 | 0.517651 | 0.269093 | 0.2204 | 0.74067 | 0.0177333 |
 
-Selected Logistic; mean gap 0.0089 versus winner fold SD 0.0341. Final test PR-AUC 0.3330.
+Selected Logistic in a near-tie. The mean PR-AUC lead of 0.0089 was smaller than the winner’s fold standard deviation of 0.0341. Final test PR-AUC 0.3330.
 
 ## Tree
 
