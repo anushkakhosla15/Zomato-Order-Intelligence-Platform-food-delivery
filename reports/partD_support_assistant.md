@@ -218,4 +218,6 @@ The benign app screen question trips the keyword check. The rephrased set-aside 
 
 Score answers from 1 (incorrect or unsupported) to 5 (fully accurate), using 3 for partially correct answers.
 
-Awaiting independent student ratings for the first eight answers. Use the answer text above and complete docs/human_answer_review.json with eight accuracy scores in order, then rerun.
+Mean absolute difference 0.375; within one point 100.0%.
+
+The independent reviewer scored questions 4 and 7 one point lower than the judge because the answers quoted the correct rules but left customers to apply them to their orders. On question 8, the reviewer gave the refusal partial credit for avoiding an invented answer, while the judge gave it a 1 because it omitted the available deletion policy.
