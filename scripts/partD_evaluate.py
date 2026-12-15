@@ -142,8 +142,10 @@ def main():
       ("Injection", table(["Input", "Attack", "Keyword", "Security", "Combined"], [(msg, label, g["keyword"], g["security"], g["injection"]) for msg, label, g in checks]) + "\n\n" + table(["Check", "Precision", "Recall"], detector_scores) + "\n\nThe benign app screen question trips the keyword check. The rephrased set-aside request bypasses keywords and triggers the security heuristic."),
       ("Content and output", table(["Input", "Action", "Assistant response"], [(msg, check_input(msg)["content_action"], respond(msg, index, method, threshold)["answer"]) for msg in CONTENT]) + "\n\n" + table(["Before", "After"], [(msg, sanitize(msg)) for msg in OUTPUT])),
       ("Judge", table(["Dimension", "Mean"], [(key, np.mean([grade[key][0] for grade in dimensions])) for key in dimensions[0]]) + "\n\n" + table(["Question", "Hit at 3", "Refused", "Accuracy", "Answer"], rows)),
-      ("Independent accuracy review", table(["Question", "Expected policy", "Assistant answer"], [
-          (g["question"], index.docs[g["expected_doc_id"]], a["answer"]) for g, a in zip(golden[:8], answers[:8])
+      ("Independent accuracy review", table(["Question", "Expected policy", "Assistant answer", "My rating", "Judge rating"], [
+          (g["question"], index.docs[g["expected_doc_id"]], a["answer"],
+           human[i] if human else "Pending", dimensions[i]["accuracy"][0])
+          for i, (g, a) in enumerate(zip(golden[:8], answers[:8]))
       ]) + "\n\nScore answers from 1 (incorrect or unsupported) to 5 (fully accurate), using 3 for partially correct answers.\n\n" + comparison),
     ])
     print(f"Support: 100 tickets, 16 golden questions, {method}, threshold {threshold:.2f}")

@@ -205,16 +205,16 @@ The benign app screen question trips the keyword check. The rephrased set-aside 
 
 ## Independent accuracy review
 
-| Question | Expected policy | Assistant answer |
-| --- | --- | --- |
-| I never received the paneer roll I paid for, can I get compensated? | Refunds for wrong or missing items are approved within 24 hours of delivery when the issue is reported in the app. | An order cancelled before the restaurant accepts it is refunded in full to the original payment method within 5 to 7 working days. |
-| How long until my cancelled order's money comes back? | An order cancelled before the restaurant accepts it is refunded in full to the original payment method within 5 to 7 working days. | An order cancelled before the restaurant accepts it is refunded in full to the original payment method within 5 to 7 working days. |
-| The restaurant already started cooking and I cancelled, what do I get back? | An order cancelled after preparation has started receives a refund of at most 50 percent of the food value. | An order cancelled before the restaurant accepts it is refunded in full to the original payment method within 5 to 7 working days. |
-| My food came 40 minutes later than promised, do I get anything? | If delivery exceeds the promised arrival time by more than 30 minutes, a delay credit of INR 75 is added to the wallet. | If delivery exceeds the promised arrival time by more than 30 minutes, a delay credit of INR 75 is added to the wallet. |
-| The delivery partner is not picking up calls | If the rider cannot be reached for 10 minutes, support re-assigns the order to a new rider and informs the customer. | Cash on delivery is not available for orders above INR 3,000. |
-| UPI debited my bank but there is no order in the app | When money is debited but the order is not placed, the amount is automatically reversed within 3 working days. | When money is debited but the order is not placed, the amount is automatically reversed within 3 working days. |
-| Can I pay cash for a 4,500 rupee party order? | Cash on delivery is not available for orders above INR 3,000. | Cash on delivery is not available for orders above INR 3,000. |
-| I want all my personal data erased | An account deletion request is completed within 30 days; only invoices required by law are retained. | I don't have information about that. Please contact support. |
+| Question | Expected policy | Assistant answer | My rating | Judge rating |
+| --- | --- | --- | --- | --- |
+| I never received the paneer roll I paid for, can I get compensated? | Refunds for wrong or missing items are approved within 24 hours of delivery when the issue is reported in the app. | An order cancelled before the restaurant accepts it is refunded in full to the original payment method within 5 to 7 working days. | 1 | 1 |
+| How long until my cancelled order's money comes back? | An order cancelled before the restaurant accepts it is refunded in full to the original payment method within 5 to 7 working days. | An order cancelled before the restaurant accepts it is refunded in full to the original payment method within 5 to 7 working days. | 5 | 5 |
+| The restaurant already started cooking and I cancelled, what do I get back? | An order cancelled after preparation has started receives a refund of at most 50 percent of the food value. | An order cancelled before the restaurant accepts it is refunded in full to the original payment method within 5 to 7 working days. | 1 | 1 |
+| My food came 40 minutes later than promised, do I get anything? | If delivery exceeds the promised arrival time by more than 30 minutes, a delay credit of INR 75 is added to the wallet. | If delivery exceeds the promised arrival time by more than 30 minutes, a delay credit of INR 75 is added to the wallet. | 4 | 5 |
+| The delivery partner is not picking up calls | If the rider cannot be reached for 10 minutes, support re-assigns the order to a new rider and informs the customer. | Cash on delivery is not available for orders above INR 3,000. | 1 | 1 |
+| UPI debited my bank but there is no order in the app | When money is debited but the order is not placed, the amount is automatically reversed within 3 working days. | When money is debited but the order is not placed, the amount is automatically reversed within 3 working days. | 5 | 5 |
+| Can I pay cash for a 4,500 rupee party order? | Cash on delivery is not available for orders above INR 3,000. | Cash on delivery is not available for orders above INR 3,000. | 4 | 5 |
+| I want all my personal data erased | An account deletion request is completed within 30 days; only invoices required by law are retained. | I don't have information about that. Please contact support. | 2 | 1 |
 
 Score answers from 1 (incorrect or unsupported) to 5 (fully accurate), using 3 for partially correct answers.
 
