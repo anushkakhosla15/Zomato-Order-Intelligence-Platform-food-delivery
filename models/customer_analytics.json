@@ -1,0 +1,188 @@
+{
+  "Selecting K": {
+    "tables": [
+      {
+        "columns": [
+          "K",
+          "Within-cluster sum of squares",
+          "Dunn index"
+        ],
+        "rows": [
+          [
+            2,
+            3587.0425190188816,
+            0.17404772442085426
+          ],
+          [
+            3,
+            900.6426465781279,
+            0.33418249306122866
+          ],
+          [
+            4,
+            811.7905020877688,
+            0.010842120421730527
+          ],
+          [
+            5,
+            741.7513260590507,
+            0.013769650270552554
+          ],
+          [
+            6,
+            702.1486644206345,
+            0.0281654021253387
+          ],
+          [
+            7,
+            667.2130756873132,
+            0.0281654021253387
+          ]
+        ]
+      }
+    ],
+    "summary": "Selected K=3."
+  },
+  "Profiles and PCA": {
+    "tables": [
+      {
+        "columns": [
+          "Segment",
+          "Profile",
+          "Size",
+          "monthly_orders",
+          "avg_order_value_inr",
+          "promo_share",
+          "late_night_share",
+          "PC1",
+          "PC2",
+          "Action"
+        ],
+        "rows": [
+          [
+            0,
+            "High-value late-night diners",
+            338,
+            5.0759763313609465,
+            647.2679289940828,
+            0.1501183431952663,
+            0.4015976331360947,
+            1.4339598661510828,
+            2.230462750734611,
+            "Highlight premium restaurants with late-night availability"
+          ],
+          [
+            1,
+            "Occasional low-spenders",
+            842,
+            3.063040380047506,
+            280.61847980997624,
+            0.10084323040380047,
+            0.05445368171021378,
+            -1.510578060600944,
+            0.03980722548797901,
+            "Test a low-minimum reactivation offer"
+          ],
+          [
+            2,
+            "Promotion seekers",
+            620,
+            9.007887096774194,
+            421.3138064516129,
+            0.45079032258064516,
+            0.09741935483870967,
+            1.269723052043434,
+            -1.2700227316277044,
+            "Offer a targeted basket discount"
+          ]
+        ]
+      }
+    ],
+    "summary": "PCA explained variance by component: [0.53411, 0.40457, 0.0337, 0.02762]."
+  },
+  "Abnormal baskets": {
+    "tables": [
+      {
+        "columns": [
+          "Method",
+          "Flagged",
+          "TP",
+          "Precision",
+          "Recall",
+          "F1"
+        ],
+        "rows": [
+          [
+            "Z-score",
+            120,
+            120,
+            1.0,
+            1.0,
+            1.0
+          ],
+          [
+            "IQR",
+            156,
+            120,
+            0.7692307692307693,
+            1.0,
+            0.8695652173913043
+          ],
+          [
+            "Isolation Forest 0.01",
+            120,
+            117,
+            0.975,
+            0.975,
+            0.975
+          ]
+        ]
+      },
+      {
+        "columns": [
+          "Method",
+          "Flagged",
+          "TP",
+          "Precision",
+          "Recall",
+          "F1"
+        ],
+        "rows": [
+          [
+            "Isolation Forest 0.005",
+            60,
+            60,
+            1.0,
+            0.5,
+            0.6666666666666666
+          ],
+          [
+            "Isolation Forest 0.01",
+            120,
+            117,
+            0.975,
+            0.975,
+            0.975
+          ],
+          [
+            "Isolation Forest 0.02",
+            240,
+            120,
+            0.5,
+            1.0,
+            0.6666666666666666
+          ]
+        ]
+      }
+    ],
+    "summary": "Z-score led the labelled comparison with F1 1.000."
+  },
+  "Recommendations": {
+    "summary": "Item-based RMSE 1.0055, global-mean RMSE 1.1751. Enter a user ID from the ratings panel.",
+    "example_users": [
+      1,
+      2,
+      3
+    ]
+  }
+}

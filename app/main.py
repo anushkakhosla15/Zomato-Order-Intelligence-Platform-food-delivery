@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from time import perf_counter
 from typing import Literal
@@ -13,6 +14,8 @@ from pydantic import BaseModel, Field
 from app.support import read_json, respond
 from mlops.monitoring import error, metrics, record
 from src.features import INPUTS
+from src.modeling import cancellation_flags
+from src.recommendations import rating_model, top_restaurants
 
 VERSION = "1.0"
 REPORTS = {
@@ -52,14 +55,17 @@ class Question(BaseModel):
 
 @app.middleware("http")
 async def count_errors(request, call_next):
+    endpoint = request.url.path
+    if request.method != "POST" or endpoint not in {"/predict/eta", "/predict/cancel-risk"}:
+        return await call_next(request)
+    started = perf_counter()
     try:
         response = await call_next(request)
     except Exception:
-        if request.url.path.startswith("/predict/"):
-            error()
+        error(endpoint, 500, (perf_counter() - started) * 1000, VERSION)
         raise
-    if request.url.path.startswith("/predict/") and response.status_code >= 400:
-        error()
+    if response.status_code >= 400:
+        error(endpoint, response.status_code, (perf_counter() - started) * 1000, VERSION)
     return response
 
 @app.get("/")
@@ -83,6 +89,26 @@ def demo_food_hero():
 def demo_restaurant_cuisines():
     restaurants = pd.read_csv("data/restaurants.csv", usecols=["restaurant_id", "cuisine"])
     return dict(zip(restaurants.restaurant_id.astype(str), restaurants.cuisine))
+
+@app.get("/demo/customer-analytics", include_in_schema=False)
+def demo_customer_analytics():
+    return read_json("models/customer_analytics.json")
+
+
+@lru_cache(maxsize=1)
+def recommendation_data():
+    ratings = pd.read_csv("data/interactions.csv")
+    return ratings, rating_model(ratings), set(ratings.user_id), demo_restaurant_cuisines()
+
+
+@app.get("/demo/recommendations/{user_id}", include_in_schema=False)
+def demo_recommendations(user_id: int):
+    ratings, predict, users, cuisines = recommendation_data()
+    if user_id not in users:
+        raise HTTPException(status_code=404, detail="User has no rating history")
+    return [{"restaurant_id": item, "rating": score, "cuisine": cuisines.get(str(item), "Cuisine unavailable")}
+            for item, score in top_restaurants(ratings, predict, user_id)]
+
 
 @app.get("/demo/reports/{report}", include_in_schema=False)
 def demo_report(report: str):
@@ -142,14 +168,14 @@ def predict_eta(order: Order):
     eta = float(app.state.eta.predict(pd.DataFrame([order.model_dump()]))[0])
     result = {"eta_minutes": eta}
     record("/predict/eta", result, app.state.eta.eta_confidence_, (perf_counter()-started)*1000, VERSION)
-    return {**result, "model_version": VERSION}
+    return {**result, "model_version": VERSION, "validation_within_10_minutes": app.state.eta.eta_confidence_}
 
 @app.post("/predict/cancel-risk")
 def predict_cancel(order: Order):
     started = perf_counter()
     probability = float(app.state.cancel.predict_proba(pd.DataFrame([order.model_dump()]))[0, 1])
     threshold = app.state.threshold
-    result = {"cancel_probability": probability, "flag": int(probability >= threshold), "threshold": threshold}
+    result = {"cancel_probability": probability, "flag": int(cancellation_flags(probability, threshold)), "threshold": threshold}
     record("/predict/cancel-risk", result, probability, (perf_counter()-started)*1000, VERSION)
     return {**result, "model_version": VERSION}
 

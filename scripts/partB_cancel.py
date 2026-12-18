@@ -73,7 +73,13 @@ def main():
         controls.append((name, tn, fp, fn, tp, *manual))
         predictions.extend(zip([name]*5, test.order_id.head(5), p[:5], labels[:5]))
     leak = ["refund_issued", "delivery_time_min"]
-    inflated = LogisticRegression().fit(train[leak], y).predict_proba(test[leak])[:, 1]
+    clean_logistic = candidates["Logistic"]
+    clean_train = clean_logistic[:-1].transform(train)
+    clean_test = clean_logistic[:-1].transform(test)
+    leaky_train = np.column_stack([clean_train, train[leak].to_numpy()])
+    leaky_test = np.column_stack([clean_test, test[leak].to_numpy()])
+    inflated = LogisticRegression(max_iter=1000).fit(leaky_train, y).predict_proba(leaky_test)[:, 1]
+    clean_auc = roc_auc_score(yt, clean_logistic.predict_proba(test)[:, 1])
     tree_comparison = []
     for depth in (None, 4):
         tree = pipeline(DecisionTreeClassifier(max_depth=depth, random_state=42))
@@ -114,7 +120,7 @@ def main():
     )
     ap = average_precision_score(yt, probabilities)
     report("reports/partB_cancel_risk.md", "Cancellation risk", [
-      ("Framing", f"Positive class is cancellation. Training positives {y.sum()} of {len(y)} and test positives {yt.sum()} of {len(yt)}. Never-cancelled accuracy {1-yt.mean():.2%}, no-skill precision-recall AUC {yt.mean():.4f}. Accuracy rewards predicting the majority and ROC-AUC can hide false-alert burden with many negatives. Precision-recall AUC measures how well positive orders are surfaced. Leaky logistic test ROC-AUC {roc_auc_score(yt, inflated):.4f}."),
+      ("Framing", f"Positive class is cancellation. Training positives {y.sum()} of {len(y)} and test positives {yt.sum()} of {len(yt)}. Never-cancelled accuracy {1-yt.mean():.2%}, no-skill precision-recall AUC {yt.mean():.4f}. Accuracy rewards predicting the majority and ROC-AUC can hide false-alert burden with many negatives. Precision-recall AUC measures how well positive orders are surfaced. Clean logistic test ROC-AUC {clean_auc:.4f}. Adding refund_issued and delivery_time_min to the same order-time features changes test ROC-AUC to {roc_auc_score(yt, inflated):.4f}. Both fields are observed after order placement and excluded from model selection and serving."),
       ("Feature register", table(["Column", "Decision"], LEAKAGE)),
       ("Diagnostics", table(["Logistic", "TN", "FP", "FN", "TP", "Precision", "Recall", "F1"], controls) + "\n\n" + table(["Model", "Order", "Probability", "Label"], predictions)),
       ("Stratified five-fold comparison", table(["Model", "Precision", "Recall", "F1", "PR-AUC", "ROC-AUC", "PR-AUC SD"], metrics) + f"\n\nSelected {winner}. The mean PR-AUC lead was {ranked[0][4]-ranked[1][4]:.4f}, versus a winner fold SD of {ranked[0][6]:.4f}. {'This is a near-tie.' if ranked[0][4]-ranked[1][4] < ranked[0][6] else 'The lead meets or exceeds one fold SD.'} Final test PR-AUC {ap:.4f}."),

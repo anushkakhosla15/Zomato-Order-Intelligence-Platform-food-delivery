@@ -125,7 +125,7 @@ body.menu-hidden{grid-template-columns:minmax(0,1fr)}
 </div>
 <div class="summary"><h2 id="result-title">Prediction result</h2><p id="result-empty">Run a prediction to see the saved model's estimate.</p>
 <div class="results" id="results" aria-live="polite" hidden>
-<div class="result" id="eta-result">Estimated delivery<strong id="eta"></strong></div>
+<div class="result" id="eta-result">Estimated delivery<strong id="eta"></strong><small id="eta-validation"></small></div>
 <div class="result" id="risk-result">Cancellation risk<strong id="risk"></strong><span id="flag"></span></div>
 </div>
 <h3>Compare recent scenarios</h3><p id="scenario-hint">Change an input and run the model again to compare results.</p><ol id="scenario-list" class="scenario-list"></ol><button id="clear-scenarios" type="button" class="secondary" hidden>Clear comparison</button>
@@ -203,6 +203,10 @@ submit('order', 'order-status', async fields => {
     const eta = await post('/predict/eta', fields);
     value = eta.eta_minutes;
     element('eta').textContent = eta.eta_minutes.toFixed(1) + ' min';
+    const coverage = eta.validation_within_10_minutes;
+    element('eta-validation').textContent = Number.isFinite(coverage)
+      ? (coverage * 100).toFixed(1) + '% of validation estimates were within 10 minutes.'
+      : '';
   } else {
     const risk = await post('/predict/cancel-risk', fields);
     value = 100 * risk.cancel_probability;
@@ -333,12 +337,8 @@ function drawBars(target, values) {
   }
 }
 let customerTopic = 'Profiles and PCA';
-let customerReport;
-let restaurantCuisines;
-let recommendationUser;
-function analyticsRows(lines) {
-  return lines.filter(line => /^\|\s*\d/.test(line)).map(line => line.slice(1,-1).split('|').map(cell => cell.trim()));
-}
+let customerAnalytics;
+let recommendationUser = 1;
 function analyticsMeter(parent, label, value) {
   const bar = addText(parent,'progress','');
   bar.max = 100;
@@ -364,77 +364,81 @@ function renderSegments(target, rows) {
   }
 }
 async function customerResults() {
-  customerReport = customerReport || await read('/demo/reports/customers','text');
-  const sections = customerReport.split(/^## /m);
-  const documentText = sections.find(section => section.startsWith(customerTopic+'\n')) || '';
-  for (const button of element('customer-tabs').querySelectorAll('button')) button.setAttribute('aria-pressed',button.dataset.topic === customerTopic);
+  customerAnalytics = customerAnalytics || await read('/demo/customer-analytics');
+  const topic = customerTopic;
+  const {summary, tables = [], example_users = []} = customerAnalytics[topic];
+  for (const button of element('customer-tabs').querySelectorAll('button')) button.setAttribute('aria-pressed',button.dataset.topic === topic);
   const target = element('customer-results');
   target.replaceChildren();
-  let table, rowIndex = 0;
-  const [heading,...lines] = documentText.split(/\r?\n/);
-  addText(target,'h3',heading);
-  if (customerTopic === 'Recommendations') {
-    restaurantCuisines = restaurantCuisines || await read('/demo/restaurant-cuisines');
-    if (customerTopic !== 'Recommendations') return;
-    for (const line of lines) if (line && !line.startsWith('|')) addText(target,'p',line);
-    const rows = analyticsRows(lines);
-    const users = [...new Set(rows.map(row => row[0]))];
-    const filter = addText(target,'label','Recommendation profile');
-    filter.className = 'analytics-filter';
-    const select = addText(filter,'select','');
-    for (const user of users) addText(select,'option','User ' + user).value = user;
-    select.value = users.includes(recommendationUser) ? recommendationUser : (users[0] ?? '');
+  addText(target,'h3',topic);
+  addText(target,'p',summary);
+  if (topic === 'Recommendations') {
+    const form = addText(target,'form','');
+    form.className = 'analytics-filter';
+    const label = addText(form,'label','User ID');
+    const input = addText(label,'input','');
+    input.type = 'number';
+    input.min = '1';
+    input.required = true;
+    input.value = recommendationUser || example_users[0];
+    addText(form,'button','Find recommendations').type = 'submit';
+    const status = addText(target,'p','');
+    status.setAttribute('role','status');
     const grid = addText(target,'div','');
     grid.className = 'restaurant-grid';
-    const showRecommendations = () => {
-      recommendationUser = select.value;
+    let sequence = 0;
+    async function showRecommendations() {
+      const request = ++sequence;
+      recommendationUser = Number(input.value);
       grid.replaceChildren();
-      for (const [,id,rating] of rows.filter(row => row[0] === recommendationUser)) {
-        const card = addText(grid,'article','');
-        card.className = 'result';
-        addText(card,'strong','Restaurant ' + id);
-        addText(card,'p',restaurantCuisines[id] || 'Cuisine unavailable');
-        addText(card,'p','Predicted rating ' + Number(rating).toFixed(2) + ' / 5');
-        analyticsMeter(card,'Predicted rating for restaurant ' + id,20 * Number(rating));
+      status.textContent = 'Loading recommendations…';
+      try {
+        const rows = await read('/demo/recommendations/' + recommendationUser);
+        if (request !== sequence) return;
+        status.textContent = rows.length ? '' : 'No unrated restaurants available.';
+        for (const {restaurant_id, cuisine, rating} of rows) {
+          const card = addText(grid,'article','');
+          card.className = 'result';
+          addText(card,'strong','Restaurant ' + restaurant_id);
+          addText(card,'p',cuisine);
+          addText(card,'p','Predicted rating ' + rating.toFixed(2) + ' / 5');
+          analyticsMeter(card,'Predicted rating for restaurant ' + restaurant_id,20 * rating);
+        }
+      } catch (error) {
+        if (request === sequence) status.textContent = error.message;
       }
-    };
-    select.addEventListener('change',showRecommendations);
-    showRecommendations();
+    }
+    form.addEventListener('submit',event => {
+      event.preventDefault();
+      showRecommendations();
+    });
+    await showRecommendations();
     return;
   }
-  if (customerTopic === 'Profiles and PCA') renderSegments(target,analyticsRows(lines));
-  if (customerTopic === 'Abnormal baskets') {
+  if (topic === 'Profiles and PCA') renderSegments(target,tables[0].rows);
+  if (topic === 'Abnormal baskets') {
     const grid = addText(target,'div','');
     grid.className = 'analytics-grid';
-    const comparison = lines.slice(lines.findIndex(line => line.startsWith('| Method')) + 2);
-    for (const line of comparison) {
-      if (!line.startsWith('|')) break;
-      const [name,flagged,,, ,score] = line.slice(1,-1).split('|').map(cell => cell.trim());
+    for (const [name,flagged,,, ,score] of tables[0].rows) {
       const card = addText(grid,'article','');
       card.className = 'analytics-card';
       addText(card,'h4',name);
       addText(card,'strong',flagged + ' flagged');
-      addText(card,'p','F1 score ' + Number(score).toFixed(3));
-      analyticsMeter(card,name + ' F1 score',100 * Number(score));
+      addText(card,'p','F1 score ' + score.toFixed(3));
+      analyticsMeter(card,name + ' F1 score',100 * score);
     }
   }
-  for (const line of lines) {
-    if (line.startsWith('|')) {
-      if (/^\|\s*:?-/.test(line)) continue;
-      if (!table) {
-        const wrapper = addText(target,'div','');
-        wrapper.className = 'report-wrap';
-        table = addText(wrapper,'table','');
-        table.className = 'report-table';
-        rowIndex = 0;
-      }
-      const row = table.insertRow();
-      for (const cell of line.slice(1,-1).split('|')) addText(row,rowIndex ? 'td' : 'th',cell.trim());
-      rowIndex++;
-    } else {
-      table = null;
-      if (line.startsWith('## ')) addText(target,'h3',line.slice(3));
-      else if (line && !line.startsWith('# ')) addText(target,'p',line);
+  for (const {columns, rows} of tables) {
+    const wrapper = addText(target,'div','');
+    wrapper.className = 'report-wrap';
+    const table = addText(wrapper,'table','');
+    table.className = 'report-table';
+    const header = table.createTHead().insertRow();
+    for (const column of columns) addText(header,'th',column).scope = 'col';
+    const body = table.createTBody();
+    for (const cells of rows) {
+      const row = body.insertRow();
+      for (const value of cells) addText(row,'td',typeof value === 'number' ? Number(value.toPrecision(6)) : value);
     }
   }
 }

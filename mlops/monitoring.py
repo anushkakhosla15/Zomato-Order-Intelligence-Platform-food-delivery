@@ -24,8 +24,14 @@ def record(endpoint, result, confidence, latency_ms, version):
         if endpoint == "/predict/cancel-risk":
             flagged.append(result["flag"])
 
-def error():
+def error(endpoint, status_code, latency_ms, version):
     with lock:
+        entry = dict(timestamp=datetime.now(timezone.utc).isoformat(), endpoint=endpoint,
+                     model_version=version, prediction=None, confidence=None,
+                     latency_ms=latency_ms, status_code=status_code)
+        LOG_PATH.parent.mkdir(exist_ok=True)
+        with LOG_PATH.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry, allow_nan=False) + "\n")
         counts["errors"] += 1
 
 def metrics(window=None):

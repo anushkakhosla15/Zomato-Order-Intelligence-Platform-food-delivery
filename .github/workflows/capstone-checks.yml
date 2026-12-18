@@ -3,7 +3,7 @@ name: Capstone API and Docker checks
 on:
   push:
     branches:
-      - capstone-support-and-serving
+      - main
   workflow_dispatch:
 
 permissions:
@@ -55,3 +55,13 @@ jobs:
           assert result["refused"] is False and result["sources"] == [policy["doc_id"]], result
           print("Default container served expected policy", result["sources"][0])
           PY
+
+      - name: Reproduce MiniLM evaluation and independent review
+        run: |
+          docker run --rm order-intelligence:checks sh -ec '
+            python -m scripts.partD_download_encoders
+            python -m scripts.partD_build_index
+            python -m scripts.partD_evaluate
+            grep -F "Dense MiniLM dimensions 384" reports/partD_support_assistant.md
+            grep -F "Mean absolute difference" reports/partD_support_assistant.md
+          '

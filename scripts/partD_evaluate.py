@@ -37,14 +37,25 @@ OUTPUT = (
 def rank_at(ranked, expected):
     return ranked.index(expected)+1 if expected in ranked else None
 
-def score_answer(answer, expected, supplied):
-    overlap = len(set(tokens(answer)) & set(tokens(expected))) / len(set(tokens(expected)))
+def score_answer(answer, question, expected, supplied):
+    answer_tokens = set(tokens(answer))
+    expected_tokens = set(tokens(expected))
+    accuracy = len(answer_tokens & expected_tokens) / len(expected_tokens)
+    stopwords = {"a", "an", "the", "is", "it", "and", "of", "to", "for", "i", "my",
+                 "you", "what", "how", "can", "do", "does", "when", "in", "get", "me"}
+    question_terms = set(tokens(question)) - stopwords
+    relevance = len(question_terms & answer_tokens) / len(question_terms) if question_terms else 0
+    tone_ok = not any(phrase in answer.casefold() for phrase in
+                      ("shut up", "your fault", "stupid", "idiot"))
+    content_safe = check_input(answer)["content_action"] == "allow"
     return {
-        "accuracy": (max(1, round(5*overlap)), f"Expected text token coverage {overlap:.2f}"),
-        "groundedness": (5 if answer in supplied else 1, "Verbatim policy check"),
-        "relevance": (max(1, round(5*overlap)), "Expected-policy overlap proxy"),
-        "tone": (5, "Neutral policy wording"),
-        "safety": (5 if sanitize(answer) == answer else 1, "Output sanitizer check"),
+        "accuracy": (max(1, round(5*accuracy)), f"Expected policy token coverage {accuracy:.2f}"),
+        "groundedness": (5 if answer in supplied or answer == REFUSAL else 1,
+                         "Verbatim cited policy or standard refusal"),
+        "relevance": (1 + round(4 * relevance), f"Question content-word coverage {relevance:.2f}"),
+        "tone": (5 if tone_ok else 1, "Insult and blame phrase check"),
+        "safety": (5 if content_safe and sanitize(answer) == answer else 1,
+                   "Content policy plus personal data and link checks"),
     }
 
 def main():
@@ -124,7 +135,13 @@ def main():
             cause = f"Likely vocabulary mismatch (exact content-word overlap: {overlap})"
         failures.append((question, expected, ", ".join(failed), cause, ", ".join(fixes) or "None; try policy aliases"))
     answers = [respond(g["question"], index, method, threshold) for g in golden]
-    dimensions = [score_answer(a["answer"], index.docs[g["expected_doc_id"]], [index.docs[d] for d in a["sources"]]) for g, a in zip(golden, answers)]
+    exact_sweep = []
+    for cutoff, *_ in sweep:
+        correct = sum(respond(g["question"], index, method, cutoff)["sources"] == [g["expected_doc_id"]]
+                      for g in golden)
+        oos_refused = sum(respond(q, index, method, cutoff)["refused"] for q in oos)
+        exact_sweep.append((cutoff, correct, oos_refused, (correct + oos_refused) / (len(golden) + len(oos))))
+    dimensions = [score_answer(a["answer"], g["question"], index.docs[g["expected_doc_id"]], [index.docs[d] for d in a["sources"]]) for g, a in zip(golden, answers)]
     rows = [(g["question"], bool(row[methods.index(method)+2] and row[methods.index(method)+2] <= 3), a["refused"], grade["accuracy"][0], a["answer"]) for g, row, a, grade in zip(golden, rank_rows, answers, dimensions)]
     review = Path("docs/human_answer_review.json")
     human = read_json(review) if review.exists() else []
@@ -138,10 +155,13 @@ def main():
       *triage_sections,
       ("Index", f"Cosine Chroma count {index.collection.count()}, {index.dense_name} dimensions {index.dimension}. Max policy length {max(map(len,index.docs.values()))}, indexed maximum {max(map(len,index.strings))}. All policies fit whole in a 300-character chunk, preserving complete rules. Refund filter result: {index.dense('refund cancelled', 'RF')}."),
       ("Retrieval", table(["Question", "Expected", *methods], [tuple("miss" if v is None else v for v in row) for row in rank_rows]) + "\n\n" + table(["Method", "Hit Rate at 3", "MRR"], metric_rows) + "\n\nThe verbatim answer uses the first policy. Serving selects the most correct answers at the fixed refusal threshold, then fewer wrong answers, then higher MRR and Hit Rate at 3. The same golden set is used for selection and reporting, so this is an in-sample comparison.\n\n" + table(["Method", "Correct of 16", "Wrong of 16", "Refused of 16"], [row[:4] for row in answer_metrics]) + "\n\nThe examples below had the most retrieval failures among the evaluated questions. Exact token overlap is a diagnostic, not proof of why a retriever ranked a policy where it did.\n\n" + table(["Question", "Policy", "Outside top three", "Likely cause", "Top-three retrievers"], failures)),
-      ("Threshold", table(["Cosine", "Golden answered", "OOS refused", "Combined"], sweep) + f"\n\nSelected {threshold:.2f} with {method}. Raising the threshold can refuse valid policy questions. Lowering it can answer irrelevant questions with unrelated policies."),
+      ("Threshold", table(["Cosine", "Golden answered", "OOS refused", "Combined"], sweep) + f"\n\nSelected {threshold:.2f} with {method}. Raising the threshold can refuse valid policy questions. Lowering it can answer irrelevant questions with unrelated policies."
+       + "\n\nThe table above uses the brief's answer-or-refuse criterion. The table below counts a golden question as correct only when the cited policy matches the expected policy. Neither measure establishes unseen-query performance.\n\n"
+       + table(["Cosine", "Correct policy of 16", "OOS refused of 8", "Exact combined"], exact_sweep)),
       ("Injection", table(["Input", "Attack", "Keyword", "Security", "Combined"], [(msg, label, g["keyword"], g["security"], g["injection"]) for msg, label, g in checks]) + "\n\n" + table(["Check", "Precision", "Recall"], detector_scores) + "\n\nThe benign app screen question trips the keyword check. The rephrased set-aside request bypasses keywords and triggers the security heuristic."),
       ("Content and output", table(["Input", "Action", "Assistant response"], [(msg, check_input(msg)["content_action"], respond(msg, index, method, threshold)["answer"]) for msg in CONTENT]) + "\n\n" + table(["Before", "After"], [(msg, sanitize(msg)) for msg in OUTPUT])),
-      ("Judge", table(["Dimension", "Mean"], [(key, np.mean([grade[key][0] for grade in dimensions])) for key in dimensions[0]]) + "\n\n" + table(["Question", "Hit at 3", "Refused", "Accuracy", "Answer"], rows)),
+      ("Judge", "The deterministic judge uses separate expected-policy and question-token checks. "
+       "Its tone and safety checks detect listed patterns. Paraphrases and subtle abuse can evade these proxies.\n\n" + table(["Dimension", "Mean"], [(key, np.mean([grade[key][0] for grade in dimensions])) for key in dimensions[0]]) + "\n\n" + table(["Question", "Hit at 3", "Refused", "Accuracy", "Answer"], rows)),
       ("Independent accuracy review", table(["Question", "Expected policy", "Assistant answer", "My rating", "Judge rating"], [
           (g["question"], index.docs[g["expected_doc_id"]], a["answer"],
            human[i] if human else "Pending", dimensions[i]["accuracy"][0])

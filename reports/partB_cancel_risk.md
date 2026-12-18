@@ -2,7 +2,7 @@
 
 ## Framing
 
-Positive class is cancellation. Training positives 626 of 9568 and test positives 157 of 2392. Never-cancelled accuracy 93.44%, no-skill precision-recall AUC 0.0656. Accuracy rewards predicting the majority and ROC-AUC can hide false-alert burden with many negatives. Precision-recall AUC measures how well positive orders are surfaced. Leaky logistic test ROC-AUC 0.9975.
+Positive class is cancellation. Training positives 626 of 9568 and test positives 157 of 2392. Never-cancelled accuracy 93.44%, no-skill precision-recall AUC 0.0656. Accuracy rewards predicting the majority and ROC-AUC can hide false-alert burden with many negatives. Precision-recall AUC measures how well positive orders are surfaced. Clean logistic test ROC-AUC 0.8092. Adding refund_issued and delivery_time_min to the same order-time features changes test ROC-AUC to 0.9980. Both fields are observed after order placement and excluded from model selection and serving.
 
 ## Feature register
 
@@ -47,7 +47,7 @@ Positive class is cancellation. Training positives 626 of 9568 and test positive
 | Weighted forest | 0.216314 | 0.5 | 0.301423 | 0.250411 | 0.771328 | 0.0323538 |
 | Weighted XGBoost | 0.181964 | 0.517651 | 0.269093 | 0.2204 | 0.74067 | 0.0177333 |
 
-Selected Logistic in a near-tie. The mean PR-AUC lead of 0.0089 was smaller than the winner’s fold standard deviation of 0.0341. Final test PR-AUC 0.3330.
+Selected Logistic. The mean PR-AUC lead was 0.0089, versus a winner fold SD of 0.0341. This is a near-tie. Final test PR-AUC 0.3330.
 
 ## Tree
 
@@ -208,7 +208,7 @@ The train–test gap changed from 0.922 to 0.025. Root Gini 0.12229161.
 | 0.1 | 5443.14 | 1895 | 340 | 66 | 91 | 0.211137 | 0.579618 |
 | 0.5 | 7217.81 | 2228 | 7 | 143 | 14 | 0.666667 | 0.089172 |
 
-The 0.10 cutoff flags 431 of 2,392 test orders (180 per 1,000). Of these, 340 did not cancel (78.9% of flagged orders). The estimated saving versus 0.50 is INR 1,775 per 1,000 orders. Use confirmation messages for the lower intervention band and reserve human calls for the higher band.
+The 0.10 cutoff flags 431 of 2392 test orders (180 per 1,000). Of these, 340 did not cancel (78.9% of flagged orders). The estimated saving versus 0.50 is INR 1,775 per 1,000 orders. Use confirmation messages for the lower intervention band and reserve human calls for the higher band.
 
 ## SHAP and artefacts
 

@@ -21,6 +21,10 @@ def save_pipeline(model, path):
     assert path.stat().st_size < 25_000_000
     return path.stat().st_size, digest(path)
 
+def cancellation_flags(probabilities, threshold):
+    return (np.asarray(probabilities) >= threshold).astype(int)
+
+
 def cost_at(y, probabilities, threshold):
     tn, fp, fn, tp = confusion_matrix(y, probabilities >= threshold, labels=[0, 1]).ravel()
     return (120 * fn + 15 * fp) * 1000 / len(y), tn, fp, fn, tp

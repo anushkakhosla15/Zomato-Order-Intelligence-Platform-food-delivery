@@ -99,7 +99,16 @@ Cosine Chroma count 18, Dense MiniLM dimensions 384. Max policy length 130, inde
 | Hybrid | 0.875 | 0.787574 |
 | MiniLM re-ranked | 0.875 | 0.860417 |
 
-The verbatim answer uses the first policy. In the recorded ranks, the expected policy was first for 13 of 16 questions with re-ranking, 12 with dense MiniLM, 11 with hybrid, and 8 with BM25. Applying the shared refusal cutoff left 12, 11, 10, and 8 correct answers respectively. Re-ranking remains the preferred method for this benchmark. The evaluator now measures correct answers, wrong answers, and refusals directly for each method. The golden set is used for both selection and reporting. The examples below had the most retrieval failures among the evaluated questions. Exact token overlap is a diagnostic, not proof of why a retriever ranked a policy where it did.
+The verbatim answer uses the first policy. Serving selects the most correct answers at the fixed refusal threshold, then fewer wrong answers, then higher MRR and Hit Rate at 3. The same golden set is used for selection and reporting, so this is an in-sample comparison.
+
+| Method | Correct of 16 | Wrong of 16 | Refused of 16 |
+| --- | --- | --- | --- |
+| Dense MiniLM | 11 | 4 | 1 |
+| BM25 | 8 | 7 | 1 |
+| Hybrid | 10 | 5 | 1 |
+| MiniLM re-ranked | 12 | 3 | 1 |
+
+The examples below had the most retrieval failures among the evaluated questions. Exact token overlap is a diagnostic, not proof of why a retriever ranked a policy where it did.
 
 | Question | Policy | Outside top three | Likely cause | Top-three retrievers |
 | --- | --- | --- | --- | --- |
@@ -118,6 +127,17 @@ The verbatim answer uses the first policy. In the recorded ranks, the expected p
 | 0.5 | 0.4375 | 1 | 0.625 |
 
 Selected 0.30 with MiniLM re-ranked. Raising the threshold can refuse valid policy questions. Lowering it can answer irrelevant questions with unrelated policies.
+
+The table above uses the brief's answer-or-refuse criterion. The table below counts a golden question as correct only when the cited policy matches the expected policy. Neither measure establishes unseen-query performance.
+
+| Cosine | Correct policy of 16 | OOS refused of 8 | Exact combined |
+| --- | --- | --- | --- |
+| 0.25 | 13 | 4 | 0.708333 |
+| 0.3 | 12 | 6 | 0.75 |
+| 0.35 | 11 | 7 | 0.75 |
+| 0.4 | 11 | 8 | 0.791667 |
+| 0.45 | 10 | 8 | 0.75 |
+| 0.5 | 7 | 8 | 0.625 |
 
 ## Injection
 
@@ -176,11 +196,13 @@ The benign app screen question trips the keyword check. The rephrased set-aside 
 
 ## Judge
 
+The deterministic judge uses separate expected-policy and question-token checks. Its tone and safety checks detect listed patterns. Paraphrases and subtle abuse can evade these proxies.
+
 | Dimension | Mean |
 | --- | --- |
 | accuracy | 4 |
-| groundedness | 4.75 |
-| relevance | 4 |
+| groundedness | 5 |
+| relevance | 2.0625 |
 | tone | 5 |
 | safety | 5 |
 
@@ -219,5 +241,3 @@ The benign app screen question trips the keyword check. The rephrased set-aside 
 Score answers from 1 (incorrect or unsupported) to 5 (fully accurate), using 3 for partially correct answers.
 
 Mean absolute difference 0.375; within one point 100.0%.
-
-I scored questions 4 and 7 one point lower than the judge because the answers quoted the correct rules but left customers to apply them to their orders. On question 8, I gave the refusal partial credit for avoiding an invented answer, while the judge gave it a 1 because it omitted the available deletion policy.

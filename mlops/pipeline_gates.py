@@ -3,6 +3,7 @@ import sys
 
 import joblib
 import numpy as np
+from src.modeling import cancellation_flags
 import pandas as pd
 from sklearn.metrics import average_precision_score, root_mean_squared_error
 
@@ -63,8 +64,8 @@ def check(train, test, eta, cancel, threshold, minority):
     output_failures = []
     if type(threshold) not in (int, float) or not np.isfinite(threshold) or not 0 <= threshold <= 1:
         output_failures.append("Saved cancellation threshold must be finite and in [0, 1]")
-    if not np.isin(cancel.predict(test), [0,1]).all():
-        output_failures.append("Non-binary labels")
+    elif not np.isin(cancellation_flags(probabilities, threshold), [0, 1]).all():
+        output_failures.append("Non-binary flags at the serving threshold")
     if not (eta_values > 0).all():
         output_failures.append("ETA must be positive")
     return {"data-quality": data_failures, "model": model_failures, "output": output_failures}

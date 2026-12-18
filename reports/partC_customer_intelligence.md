@@ -41,7 +41,7 @@ Deploy Z-score for this dataset. It achieved the highest F1 (1.000) on the label
 
 ## Recommendations
 
-Panel sparsity 91.79%. Global-mean RMSE 1.1751 versus item-based RMSE 1.0055. With mostly empty entries, sufficiently similar rated neighbours provide personalised information, while thin histories frequently fall back to the user mean.
+Panel sparsity 91.79%. Global-mean RMSE 1.1751 versus item-based RMSE 1.0055. With mostly empty entries, sufficiently similar rated neighbours provide personalised information, while thin histories frequently fall back to the user mean. For each prediction, use at most ten restaurants already rated by the user with positive cosine similarity. Rank neighbors by decreasing similarity, breaking ties by smaller restaurant ID. Add the similarity-weighted mean-centered ratings (divided by total absolute similarity) to the user mean. With no positive neighbor, use the user mean. With no training ratings for the user, use the global training mean.
 
 | User | Restaurant | Predicted rating |
 | --- | --- | --- |

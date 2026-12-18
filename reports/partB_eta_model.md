@@ -23,13 +23,13 @@ Training-only restaurant frequencies use no outcomes. Numeric and categorical tr
 
 Rank 31/31. Numeric coefficients measure minutes per standard deviation. Categorical reference levels: city = Bengaluru, weather = clear, payment_mode = card, cuisine = Biryani, distance_band = long.
 
-| Feature | Minutes |
-| --- | --- |
-| cat__weather_heavy_rain | 14.0821 |
-| num__distance_km | 10.9924 |
-| cat__weather_rain | 6.01361 |
+| Feature | Minutes | Interpretation |
+| --- | --- | --- |
+| cat__weather_heavy_rain | 14.0821 | weather: heavy_rain versus clear predicts 14.08 minutes longer, holding other model inputs fixed. |
+| num__distance_km | 10.9924 | One standard deviation higher in distance_km predicts 10.99 minutes longer, holding other model inputs fixed. |
+| cat__weather_rain | 6.01361 | weather: rain versus clear predicts 6.01 minutes longer, holding other model inputs fixed. |
 
-Lasso zeroed 7 features: num__items, num__price_tier, num__hour_sin, cat__city_Mumbai, cat__payment_mode_cod, cat__payment_mode_wallet, cat__cuisine_Pizza. L1 can put coefficients at exactly zero due to the corner in its penalty, while L2 shrinks them smoothly.
+Lasso zeroed 7 features: num__items, num__price_tier, num__hour_sin, cat__city_Mumbai, cat__payment_mode_cod, cat__payment_mode_wallet, cat__cuisine_Pizza. A zeroed dummy has no fitted difference from its reference category. L1 can put coefficients at exactly zero due to the corner in its penalty, while L2 shrinks them smoothly.
 
 ## Training cross-validation
 

@@ -94,10 +94,25 @@ def main():
     assert len(selected.predict(test.head())) == 5
     encoder = linear.named_steps['preprocess'].named_transformers_['cat']['encode']
     references = ', '.join(f'{feature} = {levels[0]}' for feature, levels in zip(CAT, encoder.categories_))
+    reference_by_dummy = {
+        f"cat__{feature}_{level}": (feature, level, levels[0])
+        for feature, levels in zip(CAT, encoder.categories_)
+        for level in levels[1:]
+    }
+    coefficient_rows = []
+    for i in np.argsort(abs(coefficient))[-3:][::-1]:
+        name, value = names[i], coefficient[i]
+        direction = "longer" if value >= 0 else "shorter"
+        if name in reference_by_dummy:
+            feature, level, reference = reference_by_dummy[name]
+            comparison = f"{feature}: {level} versus {reference}"
+        else:
+            comparison = f"One standard deviation higher in {name.removeprefix('num__')}"
+        coefficient_rows.append((name, value, f"{comparison} predicts {abs(value):.2f} minutes {direction}, holding other model inputs fixed."))
     report("reports/partB_eta_model.md", "Delivery-time regression", [
       ("Result", f"Target delivery_time_min. Baseline RMSE {baseline:.2f} min. Final {chosen[1]} RMSE {rmse:.2f} min, MAE {mae:.2f} min, improvement {(1-rmse/baseline):.1%} against a 30% goal. A typical absolute miss is approximately {mae:.1f} minutes."),
       ("Availability and leakage", table(["Column", "Decision or prediction-time assumption"], LEAKAGE) + "\n\nTraining-only restaurant frequencies use no outcomes. Numeric and categorical transforms refit inside each training fold."),
-      ("Linear checks", f"Rank {rank}/{x.shape[1]+1}. Numeric coefficients measure minutes per standard deviation. Categorical reference levels: {references}.\n\n" + table(["Feature", "Minutes"], [(names[i], coefficient[i]) for i in np.argsort(abs(coefficient))[-3:][::-1]]) + f"\n\nLasso zeroed {len(zeros)} features: {', '.join(zeros)}. L1 can put coefficients at exactly zero due to the corner in its penalty, while L2 shrinks them smoothly."),
+      ("Linear checks", f"Rank {rank}/{x.shape[1]+1}. Numeric coefficients measure minutes per standard deviation. Categorical reference levels: {references}.\n\n" + table(["Feature", "Minutes", "Interpretation"], coefficient_rows) + f"\n\nLasso zeroed {len(zeros)} features: {', '.join(zeros)}. A zeroed dummy has no fitted difference from its reference category. L1 can put coefficients at exactly zero due to the corner in its penalty, while L2 shrinks them smoothly."),
       ("Training cross-validation", table(["Model", "Parameters", "CV RMSE", "SD", "Validation RMSE"], [row[1:2]+row[3:7] for row in runs])),
       ("Ensembles", f"Forest OOB R² {forest_model.oob_score_:.4f}, validation R² {r2_score(val.delivery_time_min, forest.predict(val)):.4f}, test R² {r2_score(yt, forest.predict(test)):.4f}. XGBoost early-stopped validation best iteration {early.best_iteration}.\n\nImpurity reduction\n\n" + top(f_names, forest_model.feature_importances_) + "\n\nPermutation\n\n" + top(f_names, permutation.importances_mean) + "\n\nImpurity credits training splits, while permutation tests dependence on each feature on held-out rows."),
       ("Residuals and artefact", f"Mean {residual.mean():.2f}, standard deviation {residual.std(ddof=1):.2f} minutes.\n\n" + table(["Segment", "Rows", "RMSE", "Residual SD"], segments) + f"\n\n{worst[0]} has the highest segment RMSE, so estimates there warrant a wider time range. The model relies on prediction-time prep and load estimates and was evaluated on synthetic orders. Artefact size {size} bytes, SHA-256 {sha}. Load joblib files only from trusted sources."),

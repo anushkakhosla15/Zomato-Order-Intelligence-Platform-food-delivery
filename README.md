@@ -33,6 +33,10 @@ This capstone uses the supplied synthetic dataset to estimate delivery time and 
 - `train.csv` and `test.csv` are the frozen order splits. The imputed copies support the data audit.
 - `oos_questions.json` contains eight deliberately unsupported questions for refusal evaluation.
 
+### Generator reference
+
+The supplied generator uses a gamma scale of 1.9 for order distance and gives a clean-order cancellation prevalence of about 6.5%. The saved models use the frozen splits produced from that generator.
+
 ## Reproduce from the repository root
 
 Use Python 3.12 and install the pinned `requirements.txt` in a virtual environment. In PowerShell:
